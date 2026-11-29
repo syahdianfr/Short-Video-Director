@@ -291,7 +291,7 @@ class K1World {
       a.r = this.pool.req(`lie_${sd}_${flip}`, Math.round(LYING_W * 0.9), Math.round(LYING_H * 0.9), 0.9, drawLying(WOOLS[i % WOOLS.length], sd, !!flip, sideOf(x, z)));
       a.mesh.visible = true; a.mesh.position.set(x, 0.01, z); a.mesh.scale.setScalar(0.72);
       a.mesh.rotation.set(0, Math.atan2(cam.position.x - x, cam.position.z - z), 0); a.mesh.castShadow = false;
-      a.mat.color.setScalar(Math.max(0.42, inCave(z)));
+      a.mat.color.setScalar(Math.max(0.55, inCave(z)));
     }
     for (let i = li; i < this.lyers.length; i++) this.lyers[i].mesh.visible = false;
     this.pool.flush();

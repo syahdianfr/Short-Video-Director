@@ -140,8 +140,10 @@ const DEFS: Omit<ShotDef, "id">[] = [
   // 9 · 39.33-48.0 "Lalu Allah berfirman, 'Maka Kami tutup telinga mereka ...' ... Bertahun-tahun."  reverse angle:
   // the camera backs out of the cave facing the sleepers, through the mouth into the night; the sound thins to silence
   { a: 1180, b: 1440, place: "range", grade: "day", xf: 10, shadowAt: [0, 0, 2], shadowR: 24,
-    cam: rig([{ f: 1180, pos: [0.25, 1.25, -1.2], look: [0, 0.55, -5], fov: 44 },
-      { f: 1300, pos: [0.3, 1.45, 2.6], look: [0, 0.8, -4], fov: 42, curve: ease.sineInOut },
+    // a high arc from left to right while backing out: the sleepers fill the frame and slide past (straight back along
+    // the axis read as a still, mostly black frame)
+    cam: rig([{ f: 1180, pos: [-1.0, 2.0, -1.8], look: [0.3, 0.25, -5.8], fov: 44 },
+      { f: 1300, pos: [0.9, 2.25, 1.9], look: [0, 0.45, -5], fov: 42, curve: ease.sineInOut, via: [0.2, 2.3, -0.2] },
       { f: 1440, pos: [1.1, 2.3, 12.5], look: [0, 1.2, -2], fov: 40, curve: ease.cubicInOut }], { chase: 7, hand: 0.015, seed: 9 }),
     lying: LYING, dof: (f) => ({ cInf: lerp(7, 3, sm((f - 1260) / 120)), focus: [0, 0.6, -4.5] }),
     env: (f, u) => { const k = sm((u - 0.15) / 0.6), [lAz, lEl] = blendDir(262, 6, MOON.az, MOON.el, k);

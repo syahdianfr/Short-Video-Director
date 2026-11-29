@@ -13,6 +13,8 @@ export type SkyId = "day" | "sunrise" | "dusk" | "night" | "moonrise" | "morning
 export type Env = {
   light: LightPreset; skyA: SkyId; skyB?: SkyId; skyU?: number; sunAz: number; sunEl: number; sunDisc?: number;
   moonAz?: number; moonEl?: number; moon?: number; stars: number; mist?: number; growth?: number; season?: number; dust?: number; fogCol?: string;
+  /** boulder albedo multiplier (dusk: darker than the ground, or they read as pale glass) */
+  rockK?: number;
   /** albedo saturation (night: low, so moonlight reads blue rather than purple) */
   sat?: number;
 };
@@ -43,6 +45,11 @@ const follow = (f0: number, f1: number, u0: number, u1: number, back: number, si
     ks.push({ f, pos: [cam.x - fz * side, Math.max(cam.y, p.y) + up, cam.z + fx * side], look: add3(pathAt(Math.min(1.08, u + ahead / 54)), [0, 1.1, 0]), fov, curve: ease.sineInOut });
   }
   return ks;
+};
+/** a point `back` m behind path position u, `side` m to the right of the walking direction (+ = east here), `up` m up */
+const rel = (u: number, back: number, side: number, up: number): V3 => {
+  const p = pathAt(u - back / 54), q = pathAt(u - back / 54 + 0.01), dx = q.x - p.x, dz = q.z - p.z, L = Math.hypot(dx, dz) || 1;
+  return [p.x - (dz / L) * side, p.y + up, p.z + (dx / L) * side];
 };
 const groupAt = (f: number, f0: number, f1: number, u0: number, u1: number, n = 5): Member[] => {
   const base = lerp(u0, u1, clamp01((f - f0) / (f1 - f0))), dxs = [0.05, 0.42, -0.38, 0.3, -0.25];
@@ -98,12 +105,16 @@ const DEFS: Omit<ShotDef, "id">[] = [
   // 4 · 14.97-18.57 "Mereka siapa? Al-Qur'an cuma nyebut al-fityah, anak-anak muda."  the young men from behind, on
   // the path at dusk; boulders and the frame keep the count unreadable
   { a: 449, b: 557, place: "range", grade: "day", xf: 10, shadowAt: [8, -8, 30], shadowR: 26,
-    cam: rig([...follow(444, 528, 0.205, 0.262, 10.5, 1.1, 0.95, 3, 38, 3),
-      (() => { const c = pathAt(0.275 - 10.5 / 54); return { f: 562, pos: [c.x - 0.6, c.y + 4.6, c.z + 2.5] as V3, look: [2.5, 6, 6] as V3, fov: 40, curve: ease.cubicInOut }; })()],
-      { chase: 7, hand: 0.03, seed: 4 }),
+    // the camera swings from behind-left to behind-right of the group while rising (a straight follow at their pace
+    // read as a still frame), then cranes up toward the far cliff
+    cam: rig([
+      { f: 444, pos: rel(0.205, 11, 2.6, 0.7), look: rel(0.155, 0, 0, 1.0), fov: 36 },
+      { f: 500, pos: rel(0.24, 9.5, -0.4, 1.05), look: rel(0.19, 0, 0, 1.05), fov: 37, curve: ease.sineInOut },
+      { f: 540, pos: rel(0.265, 8.5, -2.4, 1.7), look: rel(0.215, 0, 0, 1.2), fov: 38, curve: ease.sineInOut },
+      { f: 564, pos: rel(0.275, 8.5, -2.6, 5.2), look: [2.5, 6, 6], fov: 40, curve: ease.cubicInOut }], { chase: 7, hand: 0.03, seed: 4 }),
     group: (f) => groupAt(f, 444, 560, 0.205, 0.275),
     dof: (f) => { const p = pathAt(lerp(0.205, 0.272, clamp01((f - 449) / 108)) - 0.06); return { cInf: 7, focus: [p.x, p.y + 1.3, p.z] }; },
-    env: () => dusk() },
+    env: () => dusk({ rockK: 0.62 }) },
   // 5 · 18.57-22.77 "Nama mereka, rajanya, kotanya, nggak disebut ..."  a town gate in mist: the camera pushes in,
   // the gate fades and the focus lets go (what is not told stays out of the picture)
   { a: 557, b: 683, place: "gate", grade: "day", xf: 12, shadowAt: [0, 0, -20], shadowR: 50,

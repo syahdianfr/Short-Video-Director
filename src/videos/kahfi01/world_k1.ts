@@ -75,6 +75,7 @@ class K1World {
   private pool = new Pool(); private actors: Actor[] = [];
   private grow: { x: number; y: number; z: number; k: number; s: number; seed: number }[] = [];
   private lyers: Actor[] = [];
+  private rockCol = new THREE.Color(1, 1, 1);
   private caveTint = new THREE.Color(1, 1, 1); private caveFloor = new THREE.Color(1, 1, 1);
   private mist: THREE.Mesh[] = [];
   private town$: { mosque?: ReturnType<typeof smallMosque>; lamps?: ReturnType<typeof streetLamp>[] } = {};
@@ -139,7 +140,7 @@ class K1World {
     // (no path ribbon: at grazing angles it read as a floating plank; the walkers and the boulders show the way)
     // scanned boulders along the path (they also hide part of the group: the count is never readable)
     const spots: [number, number, number, number, number][] = [[3.6, 27.5, 2.6, 0.4, 0], [8.6, 33, 3.4, 2.1, 1], [-2.4, 18.5, 2.2, 1.2, 0], [5.4, 16.2, 1.6, 3.0, 1], [-4.2, 6.5, 2.8, 0.7, 0], [3.8, 4.4, 1.9, 2.4, 1]];
-    const rockM = A.boulders.map((map) => lam({ map }));
+    const rockM = A.boulders.map((map) => { const m = lam({ map }); m.color = this.rockCol; return m; });
     spots.forEach(([x, z, h, yaw, k], i) => {
       const m = new THREE.Mesh(rockGeo(i * 3.1 + 1, h * 0.62, h * 0.62, h * 0.5), rockM[k % rockM.length]);
       m.position.set(x, groundY(x, z) - 0.25, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; D.add(m);
@@ -240,6 +241,7 @@ class K1World {
     // ---- valley mist ----
     for (const m of this.mist) { (m.material as THREE.MeshBasicMaterial).opacity = env.mist ?? 0; m.visible = (env.mist ?? 0) > 0.01; m.lookAt(cam.position.x, m.position.y, cam.position.z); }
     const gk = env.growth ?? 0.15, dry = Math.round((env.season ?? 0) * 3) / 3;
+    this.rockCol.setScalar(env.rockK ?? 1);
     // ---- cave rock (unlit): a little light from the mouth by day, almost none at night ----
     const nightK = clamp01(1 - (env.sat ?? 1.04)) / 0.72;   // 0 by day .. 1 at full night (sat 0.28)
     this.caveTint.setRGB(lerp(1.15, 0.5, nightK), lerp(1.05, 0.52, nightK), lerp(0.98, 0.6, nightK));

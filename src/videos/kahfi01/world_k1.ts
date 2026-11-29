@@ -224,7 +224,8 @@ class K1World {
     CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
     // sky: a blend of two HDRI palettes
     const pa = this.A.sky[env.skyA], pb = this.A.sky[env.skyB ?? env.skyA], su = this.skyMat.uniforms, tmp = new THREE.Color();
-    for (let i = 0; i < 5; i++) { untone(pa[i], su["c" + i].value); untone(pb[i], tmp); (su["c" + i].value as THREE.Color).lerp(tmp, env.skyU ?? 0); }
+    const sg = env.skyGain ?? [1, 1, 1], gained = (hex: string) => (sg.every((v) => v === 1) ? hex : "#" + new THREE.Color(hex).multiply(new THREE.Color(...sg)).getHexString());
+    for (let i = 0; i < 5; i++) { untone(gained(pa[i]), su["c" + i].value); untone(gained(pb[i]), tmp); (su["c" + i].value as THREE.Color).lerp(tmp, env.skyU ?? 0); }
     su.e.value.set(...[3, 8, 16, 40].map((d) => THREE.MathUtils.degToRad(d)) as [number, number, number, number]);
     for (const o of [this.sky, this.stars]) o.position.copy(cam.position);
     (this.stars.material as THREE.PointsMaterial).opacity = env.stars;
@@ -235,7 +236,7 @@ class K1World {
       const mm = m.material as THREE.MeshBasicMaterial; mm.color.set(col).multiplyScalar(gain); mm.opacity = k;
     };
     place(this.moon, env.moonAz ?? 0, env.moonEl ?? -10, env.moon ?? 0, "#e8ecff", 1.6);
-    place(this.sunDisc, env.sunAz, env.sunEl, env.sunDisc ?? 0, L.sunCol, 2.0);
+    place(this.sunDisc, env.sunAz, env.sunEl, env.sunDisc ?? 0, L.sunCol, env.sunGain ?? 2.0);
     untone(env.fogCol ?? L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar;
     scene.fog = this.fog; scene.background = null;
     // ---- valley mist ----

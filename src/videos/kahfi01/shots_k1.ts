@@ -15,6 +15,8 @@ export type Env = {
   moonAz?: number; moonEl?: number; moon?: number; stars: number; mist?: number; growth?: number; season?: number; dust?: number; fogCol?: string;
   /** boulder albedo multiplier (dusk: darker than the ground, or they read as pale glass) */
   rockK?: number;
+  /** sky brightness multiplier (on-screen) and sun-disc gain */
+  skyGain?: [number, number, number]; sunGain?: number;
   /** albedo saturation (night: low, so moonlight reads blue rather than purple) */
   sat?: number;
 };
@@ -69,6 +71,8 @@ const blendDir = (az1: number, el1: number, az2: number, el2: number, u: number)
 /** the moon over the north-east: it lights the north-facing cliff (QS 18:17 is about the sun, which never does) */
 const MOON = { az: 28, el: 36 };
 const NIGHT_SAT = 0.28;
+/** dawn on the cliff with a soft terminator (shots 11-12): the grazing sun on the lumpy face broke into camouflage */
+const DAWN_SOFT = { ...DAWN_K, term: 0.45, shade: [0.64, 0.52, 0.48] as [number, number, number] };
 /** the years time-lapse (shot 10): a dimmer moon and a brighter open shade by day */
 const NIGHT_TL = { ...NIGHT_K, lit: [1.0, 1.15, 1.6] as [number, number, number], shade: [0.3, 0.34, 0.5] as [number, number, number] };
 const DAY_TL = { ...DAY_K, shade: [0.8, 0.7, 0.64] as [number, number, number], lift: [0.08, 0.07, 0.07] as [number, number, number] };
@@ -172,14 +176,17 @@ const DEFS: Omit<ShotDef, "id">[] = [
   { a: 1680, b: 1756, place: "range", grade: "golden", shadowAt: [0, 20, -30], shadowR: 140,
     cam: rig([{ f: 1680, pos: [8, 5, 24], look: [0, 4, 0], fov: 42 }, { f: 1756, pos: [34, 52, 128], look: [0, 30, -40], fov: 44, curve: ease.cubicInOut, via: [22, 18, 70] }], { chase: 6, hand: 0.03, seed: 11 }),
     // a soft terminator: the grazing dawn sun on the lumpy cliff broke into purple and orange camouflage patches
-    dof: () => still(0), env: () => dawn({ sunEl: 5, growth: 1, light: { ...DAWN_K, term: 0.45, shade: [0.64, 0.52, 0.48] } }) },
+    dof: () => still(0), env: () => dawn({ sunEl: 5, growth: 1, light: DAWN_SOFT }) },
   // 12 · 58.53-66.67 "Nabi Muhammad ﷺ bersabda, 'Siapa yang menghafal ... dari Dajjal.'"  nobody on screen: the camera
   // keeps rising and turns to the sunrise over the eastern ridge; the name appears only as calligraphy (overlay)
   { a: 1756, b: 2000, place: "range", grade: "golden", xf: 10, shadowAt: [0, 20, -30], shadowR: 160,
     cam: rig([{ f: 1756, pos: [34, 52, 128], look: [0, 30, -40], fov: 44 },
       { f: 1850, pos: [44, 70, 160], look: [700, 150, -140], fov: 46, curve: ease.sineInOut },
       { f: 2000, pos: [50, 80, 176], look: [760, 182, -170], fov: 45, curve: ease.smoother }], { chase: 4.5, hand: 0.04, seed: 12 }),
-    dof: () => still(0), env: (f, u) => dawn({ sunAz: 102, sunEl: lerp(3, 11, u), sunDisc: 1, mist: 0.55, growth: 1 }) },
+    // the sky darker and warmer so the sunrise reads as gold, not a blown-out white, behind the calligraphy; the cliff in the
+    // first frames keeps shot 11's soft terminator, easing back to plain dawn light by the time the camera has turned
+    dof: () => still(0), env: (f, u) => dawn({ sunAz: 102, sunEl: lerp(3, 11, u), sunDisc: 1, mist: 0.55, growth: 1, skyGain: [0.9, 0.76, 0.58], sunGain: 1.4,
+      light: mixPreset(DAWN_SOFT, DAWN_K, sm((f - 1764) / 34)) }) },
   // 13 · 66.67-70.10 "Doa anak-anak muda tadi itu ayat kesepuluh, ayat terakhirnya."  the cave from inside at dawn,
   // the seated shapes again; no sunlight comes in (18:17), only the bright mouth
   { a: 2000, b: 2103, place: "range", grade: "golden", shadowAt: [0, 0, 0], shadowR: 22,

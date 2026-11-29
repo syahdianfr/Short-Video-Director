@@ -15,11 +15,16 @@ import { drawYouthDown } from "../ep01/people";
 import type { HostedWorld } from "../ep01/Stage";
 import { applyCam, V3 } from "./camrig";
 import { painted, skyFromHDR, scanTexture } from "./assets_k1";
-import { WOOLS, drawBack, drawSeated } from "./people_k1";
-import { terrainGeo, cliffGeo, mouthPatchGeo, caveGeo, shadeByCave, groundY, pathAt, fbm, CAVE_DEPTH } from "./terrain_k1";
+import { WOOLS, drawBack, drawSeated, drawLying, drawShrub, LYING_W, LYING_H, LYING_FLOOR } from "./people_k1";
+import { SU } from "../ep01/cast";
+import { terrainGeo, cliffGeo, mouthPatchGeo, caveGeo, shadeByCave, groundY, pathAt, fbm, CAVE_DEPTH, cliffZ, caveAO } from "./terrain_k1";
 import { shotAt, shotById, ShotDef, SkyId, FPS } from "./shots_k1";
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+/** cards inside the cave take the same light falloff as its rock (cards are lit like the outside world otherwise) */
+const inCave = (z: number) => (z > 0.3 ? 1 : Math.max(0.16, Math.min(1, (caveAO(z, 1.4) - 0.1) / 0.9)));
+/** card geometry for a lying figure: LYING_W x LYING_H design units, the floor line at the world origin */
+const LYING_GEO = (() => { const g = new THREE.PlaneGeometry(LYING_W * SU, LYING_H * SU); g.translate(0, (LYING_FLOOR - LYING_H / 2) * SU, 0); return g; })();
 const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 
@@ -67,10 +72,10 @@ class K1World {
   private skyMat: THREE.ShaderMaterial; private sky: THREE.Mesh; private stars: THREE.Points; private moon: THREE.Mesh; private sunDisc: THREE.Mesh;
   private fog = new THREE.Fog("#e2d6c2", 60, 900);
   private pool = new Pool(); private actors: Actor[] = [];
-  private grow: { o: THREE.Object3D; k: number; s: number }[] = [];
-  private leaves: THREE.MeshLambertMaterial[] = [];
+  private grow: { x: number; y: number; z: number; k: number; s: number; seed: number }[] = [];
+  private lyers: Actor[] = [];
+  private caveTint = new THREE.Color(1, 1, 1); private caveFloor = new THREE.Color(1, 1, 1);
   private mist: THREE.Mesh[] = [];
-  private dust: THREE.Points;
   private town$: { mosque?: ReturnType<typeof smallMosque>; lamps?: ReturnType<typeof streetLamp>[] } = {};
 
   constructor(private A: Assets) {
@@ -99,16 +104,10 @@ class K1World {
     this.stars.renderOrder = -1; this.stars.frustumCulled = false; this.stars.layers.set(NOINK);
     const disc = (moon: boolean, size: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: discTex(moon), transparent: true, depthWrite: false, fog: false })); m.renderOrder = -1; m.frustumCulled = false; m.layers.set(NOINK); return m; };
     this.moon = disc(true, 260); this.sunDisc = disc(false, 420);
-    this.sun.castShadow = true; this.sun.shadow.mapSize.set(4096, 4096);
+    this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048);   // 4096 cost seconds a frame under SwiftShader
     R.add(this.sky, this.stars, this.moon, this.sunDisc, this.sun, this.sun.target, this.hemi, this.range, this.gate, this.town);
     this.buildRange(); this.buildGate(); this.buildTown();
-    // dust motes in the cave air
-    const n = 700, pos = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) pos.set([-3 + 6 * rnd(i + 1), 0.2 + 3.2 * rnd(i + 7), -10 + 11 * rnd(i + 13)], i * 3);
-    const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const dot = document.createElement("canvas"); dot.width = dot.height = 32; { const g = dot.getContext("2d")!; const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
-    this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: "#ffe9c8", map: new THREE.CanvasTexture(dot), size: 0.025, transparent: true, opacity: 0.0, depthWrite: false }));
-    this.dust.layers.set(NOINK); this.range.add(this.dust);
+    // (no dust motes: lit specks in the dark cave read as stars, and particles read as a template)
   }
 
   // ---------------- places ----------------
@@ -116,25 +115,22 @@ class K1World {
     const G = this.range, A = this.A, lam = (o: THREE.MeshLambertMaterialParameters) => twoTone(new THREE.MeshLambertMaterial(o));
     const near = terrainGeo(200, 250, true); tileUV(near, 200 / 18, 200 / 18);
     add(G, near, lam({ map: A.ground }));
-    const far = terrainGeo(7000, 200, false); tileUV(far, 7000 / 140, 7000 / 140);
-    add(G, far, lam({ map: A.far }), false);
+    // the far terrain shares the near one's material and texel scale, so the 200 m near box never reads as a patch
+    const far = terrainGeo(7000, 200, false); tileUV(far, 7000 / 18, 7000 / 18);
+    add(G, far, lam({ map: A.ground }), false);
     const cliffM = lam({ map: A.cliff }); add(G, cliffGeo(), cliffM); add(G, mouthPatchGeo(), cliffM);
     // the inside of the rock: albedo darkened with depth (caveAO) and almost no shade lift, so it reads as a dark cave
-    const caveM = (o: THREE.MeshLambertMaterialParameters) => twoTone(new THREE.MeshLambertMaterial(o), 0.4);
+    // unlit and neutral: lit rock (two-tone) inside the cave fell into the tone map's toe and came out saturated navy or
+    // maroon. The vertex colours are the light from the mouth (caveAO); `caveTint` is set per shot (night is darker).
+    const caveM = (o: THREE.MeshBasicMaterialParameters) => { const m = new THREE.MeshBasicMaterial({ ...o, color: this.caveTint }); m.color = this.caveTint; return m; };
     const cave = add(G, caveGeo(), caveM({ map: A.cave, side: THREE.DoubleSide, vertexColors: true }));
     cave.receiveShadow = true;
+    const stop = new THREE.PlaneGeometry(4, 3); stop.translate(0, 1.2, -CAVE_DEPTH - 0.6);
+    add(G, stop, new THREE.MeshBasicMaterial({ color: "#050304" }), false);
     const floor = new THREE.PlaneGeometry(9, CAVE_DEPTH + 0.3, 6, 40); floor.rotateX(-Math.PI / 2); floor.translate(0, 0.012, -CAVE_DEPTH / 2 + 0.05); tileUV(floor, 3, 4.5);
-    add(G, shadeByCave(floor), caveM({ map: A.trail, color: "#9a8f86", vertexColors: true }), false);
-    // the path: a ribbon of trail texture on the ground
-    const segN = 160, pp: number[] = [], pu: number[] = [], pi: number[] = [];
-    for (let i = 0; i <= segN; i++) {
-      const u = i / segN, a = pathAt(u), b = pathAt(Math.min(1, u + 0.004)), d = new THREE.Vector3().subVectors(b, a).setY(0).normalize();
-      const s = new THREE.Vector3(-d.z, 0, d.x), w = 0.9 + 0.25 * Math.sin(u * 23);
-      for (const k of [-1, 1]) { const x = a.x + s.x * w * k, z = a.z + s.z * w * k; pp.push(x, groundY(x, z) + 0.04, z); pu.push(k * 0.5 + 0.5, u * 30); }
-      if (i < segN) { const o = i * 2; pi.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
-    }
-    const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pp, 3)); pg.setAttribute("uv", new THREE.Float32BufferAttribute(pu, 2)); pg.setIndex(pi); pg.computeVertexNormals();
-    const pm = lam({ map: A.trail, polygonOffset: true, polygonOffsetFactor: -2 }); add(G, pg, pm, false);
+    const floorM = new THREE.MeshBasicMaterial({ map: A.trail, vertexColors: true }); floorM.color = this.caveFloor;
+    add(G, shadeByCave(floor), floorM, false);
+    // (no path ribbon: at grazing angles it read as a floating plank; the walkers and the boulders show the way)
     // scanned boulders along the path (they also hide part of the group: the count is never readable)
     const spots: [number, number, number, number, number][] = [[3.6, 27.5, 2.6, 0.4, 0], [8.6, 33, 3.4, 2.1, 1], [-2.4, 18.5, 2.2, 1.2, 0], [5.4, 16.2, 1.6, 3.0, 1], [-4.2, 6.5, 2.8, 0.7, 0], [3.8, 4.4, 1.9, 2.4, 1]];
     const rockM = A.boulders.map((map) => lam({ map }));
@@ -146,15 +142,12 @@ class K1World {
     for (const [x, z, s, yaw] of [[-15, -0.5, 7, 0.2], [16, -0.6, 6, -0.3]] as [number, number, number, number][]) {
       const m = new THREE.Mesh(rockGeo(x, s * 0.8, s * 0.7, s * 0.55), rockM[0]); m.position.set(x, groundY(x, z + 5) - 1.2, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; G.add(m);
     }
-    // growth around the mouth (time-lapse): dry branches + leaf clusters that swell over the years
-    G.add(this.growth);
-    for (let i = 0; i < 14; i++) {
-      const side = i % 2 ? 1 : -1, x = side * (1.5 + 1.6 * rnd(i + 3)), y = 0.1 + 2.6 * rnd(i + 9) * (rnd(i + 2) < 0.4 ? 1 : 0.35), z = 0.25 + 0.3 * rnd(i + 5);
-      // (the scanned dry branches read as pale bones in this look and crossed the mouth: left out)
-      const lm = twoTone(new THREE.MeshLambertMaterial({ color: "#5f7d3a" })); this.leaves.push(lm);
-      const cl = new THREE.Group();
-      for (let j = 0; j < 6; j++) { const lg = new THREE.IcosahedronGeometry(0.22 + 0.16 * rnd(i * 7 + j), 0); lg.translate(0.35 * (rnd(i * 5 + j) - 0.5), 0.3 * rnd(i * 3 + j), 0.25 * rnd(i * 11 + j)); const m = new THREE.Mesh(lg, lm); m.castShadow = true; cl.add(m); }
-      cl.position.set(x, y, z); this.growth.add(cl); this.grow.push({ o: cl, k: 0.15 + 0.6 * rnd(i + 60), s: 1 });
+    // growth round the mouth over the years (time-lapse): shrub cards at the cliff foot and on ledges by the opening
+    for (let i = 0; i < 11; i++) {
+      const side = i % 2 ? 1 : -1, ledge = i >= 7;
+      const x = ledge ? side * (0.6 + 1.6 * rnd(i + 3)) + 0.2 : side * (1.7 + 2.8 * rnd(i + 3)), y = ledge ? 2.7 + 0.9 * rnd(i + 9) : 0;
+      const z = ledge ? cliffZ(x, y) + 0.2 : 0.35 + 0.9 * rnd(i + 5);
+      this.grow.push({ x, y: ledge ? y : groundY(x, z) - 0.05, z, k: 0.12 + 0.6 * rnd(i + 60), s: ledge ? 0.42 + 0.2 * rnd(i) : 0.55 + 0.4 * rnd(i + 1), seed: i * 13 + 5 });
     }
     // low mist cards in the valley (night / dawn)
     const mt = (() => { const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64; const g = cv.getContext("2d")!; const gr = g.createRadialGradient(128, 32, 4, 128, 32, 128); gr.addColorStop(0, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 256, 64); return new THREE.CanvasTexture(cv); })();
@@ -175,12 +168,13 @@ class K1World {
     const Z = -30, WH = 7, GW = 3.6, GH = 5.2;
     box(40, WH, 2.4, -20 - GW / 2, 0, Z); box(40, WH, 2.4, 20 + GW / 2, 0, Z);
     box(GW + 0.4, WH - GH, 2.6, 0, GH, Z); box(GW + 1.6, 0.6, 2.8, 0, GH - 0.3, Z + 0.1);
-    for (const x of [-GW / 2 - 2.6, GW / 2 + 2.6]) { box(4.6, WH + 3.2, 4.6, x, 0, Z + 0.6); box(5.0, 0.5, 5.0, x, WH + 3.2, Z + 0.6); }
-    const door = new THREE.PlaneGeometry(GW, GH); door.translate(0, GH / 2, Z - 0.6); add(G, door, lam({ color: "#3a2a1e" }), false);
-    for (let i = 0; i < 6; i++) { const pl = new THREE.BoxGeometry(0.06, GH - 0.2, 0.08); pl.translate(-GW / 2 + 0.3 + i * 0.6, GH / 2, Z - 0.55); add(G, pl, lam({ color: "#241a12" }), false); }
-    // crenellated tops on the walls and towers
-    for (let x = -40; x <= 40; x += 2.2) if (Math.abs(x) > GW / 2 + 5) box(1.1, 0.9, 2.4, x, WH, Z);
-    for (const tx of [-GW / 2 - 2.6, GW / 2 + 2.6]) for (const [dx, dz] of [[-1.8, 1.8], [0, 1.8], [1.8, 1.8], [-1.8, -1.8], [1.8, -1.8]]) box(1.0, 0.9, 1.0, tx + dx, WH + 3.7, Z + 0.6 + dz);
+    for (const x of [-GW / 2 - 2.6, GW / 2 + 2.6]) box(4.6, WH + 3.2, 4.6, x, 0, Z + 0.6);
+    const door = new THREE.PlaneGeometry(GW, GH); door.translate(0, GH / 2, Z - 0.6); add(G, door, lam({ color: "#6a4a30" }), false);
+    for (let i = 0; i < 6; i++) { const pl = new THREE.BoxGeometry(0.06, GH - 0.2, 0.08); pl.translate(-GW / 2 + 0.3 + i * 0.6, GH / 2, Z - 0.55); add(G, pl, lam({ color: "#3e2a1c" }), false); }
+    for (const y of [1.2, GH - 1.1]) { const bar = new THREE.BoxGeometry(GW - 0.2, 0.16, 0.1); bar.translate(0, y, Z - 0.52); add(G, bar, lam({ color: "#4a3322" }), false); }
+    // plain flat tops (crenellations read as a European castle): a low coping course only
+    box(84 + GW, 0.35, 2.7, 0, WH, Z);
+    for (const tx of [-GW / 2 - 2.6, GW / 2 + 2.6]) box(4.9, 0.35, 4.9, tx, WH + 3.2, Z + 0.6);
     for (let i = 0; i < 9; i++) { const w = 5 + 4 * rnd(i + 2), h = 4 + 5 * rnd(i + 5), x = -26 + 52 * rnd(i + 9); box(w, h, 6, x, 0, Z - 9 - 10 * rnd(i + 4)); }
   }
   private buildTown() {
@@ -215,7 +209,7 @@ class K1World {
     this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI;
     this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.hemiI;
     TONE.uLitCol.value.set(...L.lit); TONE.uShadeCol.value.set(...L.shade); TONE.uShadeLift.value.set(...L.lift);
-    TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(0.02, 0.015, 0); TONE.uSat.value = 1.04;
+    TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(0.02, 0.015, 0); TONE.uSat.value = env.sat ?? 1.04;
     CHAR.uCharTint.value.set(...L.charTint); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad;
     CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
     // sky: a blend of two HDRI palettes
@@ -236,14 +230,13 @@ class K1World {
     scene.fog = this.fog; scene.background = null;
     // ---- valley mist ----
     for (const m of this.mist) { (m.material as THREE.MeshBasicMaterial).opacity = env.mist ?? 0; m.visible = (env.mist ?? 0) > 0.01; m.lookAt(cam.position.x, m.position.y, cam.position.z); }
-    // ---- growth around the mouth ----
-    const gk = env.growth ?? 0.15, season = env.season ?? 0;
-    for (const gr of this.grow) { const v = Math.max(0.001, smooth((gk - gr.k) / 0.35)); gr.o.scale.setScalar(gr.s * v); gr.o.visible = v > 0.002; }
-    for (const lm of this.leaves) lm.color.set("#5f7d3a").lerp(new THREE.Color("#a88a4a"), season);
-    // ---- cave air ----
-    const dm = this.dust.material as THREE.PointsMaterial; dm.opacity = env.dust ?? 0; this.dust.visible = (env.dust ?? 0) > 0.01; this.dust.rotation.y = t * 0.01;
+    const gk = env.growth ?? 0.15, dry = Math.round((env.season ?? 0) * 3) / 3;
+    // ---- cave rock (unlit): a little light from the mouth by day, almost none at night ----
+    const nightK = clamp01(1 - (env.sat ?? 1.04)) / 0.72;   // 0 by day .. 1 at full night (sat 0.28)
+    this.caveTint.setRGB(lerp(1.15, 0.5, nightK), lerp(1.05, 0.52, nightK), lerp(0.98, 0.6, nightK));
+    this.caveFloor.copy(this.caveTint).multiplyScalar(0.62);
     // ---- town at night ----
-    if (this.town$.mosque) { const nk = s.place === "town" ? 1 : 0; this.town$.mosque.win.emissiveIntensity = nk * 1.6; this.town$.mosque.lamp.intensity = nk * 30; }
+    if (this.town$.mosque) { const nk = s.place === "town" ? 1 : 0; this.town$.mosque.win.emissiveIntensity = nk * 0.9; this.town$.mosque.lamp.intensity = nk * 30; }
     for (const l of this.town$.lamps ?? []) { l.bulb.visible = s.place === "town"; (l.bulb.material as THREE.MeshBasicMaterial).color.setScalar(3); }
     // ---- people (2.5D cards) ----
     type P = { key: string; draw: (p: Pen) => void; x: number; y: number; z: number; sc: number; res?: number; yaw?: number };
@@ -258,8 +251,16 @@ class K1World {
         people.push({ key: `back_${i}_${m.walk ? ph : "s"}_${rs}`, draw: drawBack(wv, 40 + i * 7, m.walk ? ph : 0, m.walk ? 1 : 0, rs), x: pt.x + m.dx, y: pt.y, z: pt.z, sc: 0.8 + 0.04 * (i % 3), res: 1.5, yaw });
       });
     }
-    if (s.seated) for (const [x, z, sd, lean] of s.seated as [number, number, number, number][]) people.push({ key: `seat_${sd}_${lean}`, draw: drawSeated(sd, lean), x, y: 0, z, sc: 0.85, res: 1 });
+    // light side for painted shading: +1 when the sun is to the card's right as the camera sees it
+    const sideOf = (x: number, z: number) => (Math.sin(THREE.MathUtils.degToRad(env.sunAz) - Math.atan2(cam.position.x - x, cam.position.z - z)) > 0 ? 1 : -1) as 1 | -1;
+    if (s.seated) s.seated.forEach(([x, z, sd, lean], i) =>
+      people.push({ key: `seat_${sd}_${lean}`, draw: drawSeated(WOOLS[i % WOOLS.length], sd, lean, 1), x, y: 0, z, sc: 0.85, res: 1.2 }));
     if (s.youth) people.push({ key: "youth_down", draw: drawYouthDown, x: 0, y: 0, z: -4, sc: 0.8, res: 2 });
+    // shrubs: cards that swell in over the years; their dryness follows the season (quantised, so canvases are reused)
+    for (const g of this.grow) {
+      const v = smooth((gk - g.k) / 0.35);
+      if (v > 0.02) people.push({ key: `shrub_${g.seed}_${dry}`, draw: drawShrub(g.seed, dry), x: g.x, y: g.y, z: g.z, sc: g.s * v, res: 0.6 });
+    }
     let ai = 0;
     for (const pp of people) {
       const a = this.actor(ai++), r = pp.res ?? 1;
@@ -268,10 +269,23 @@ class K1World {
       // backs face away from the camera's side of the path, so the card is turned to the lens but stays a back
       a.mesh.rotation.set(0, Math.atan2(cam.position.x - pp.x, cam.position.z - pp.z), 0);
       a.mesh.scale.setScalar(pp.sc); a.mesh.castShadow = L.actorShadow;
+      a.mat.color.setScalar(inCave(pp.z));
     }
     for (let i = ai; i < this.actors.length; i++) this.actors[i].mesh.visible = false;
+    // the sleepers (QS 18:11): wide cards lying across the cave floor, backs to the lens
+    let li = 0;
+    for (const [x, z, sd, flip] of s.lying ?? []) {
+      while (this.lyers.length <= li) this.lyers.push(new Actor(this.root, LYING_GEO));
+      const a = this.lyers[li], i = li++;
+      a.r = this.pool.req(`lie_${sd}_${flip}`, Math.round(LYING_W * 0.9), Math.round(LYING_H * 0.9), 0.9, drawLying(WOOLS[i % WOOLS.length], sd, !!flip, sideOf(x, z)));
+      a.mesh.visible = true; a.mesh.position.set(x, 0.01, z); a.mesh.scale.setScalar(0.72);
+      a.mesh.rotation.set(0, Math.atan2(cam.position.x - x, cam.position.z - z), 0); a.mesh.castShadow = false;
+      a.mat.color.setScalar(Math.max(0.42, inCave(z)));
+    }
+    for (let i = li; i < this.lyers.length; i++) this.lyers[i].mesh.visible = false;
     this.pool.flush();
     for (let i = 0; i < ai; i++) this.actors[i].bind();
+    for (let i = 0; i < li; i++) this.lyers[i].bind();
     return new THREE.Vector3(...s.cam(f).look);
   }
 }
@@ -279,18 +293,18 @@ class K1World {
 export const makeK1 = async (): Promise<HostedWorld> => {
   const K = "kahfi01", E = "ep01";
   const [cliff, cave, trail, ground, wall, far, paving, b2, b5, face, branches, ...skies] = await Promise.all([
-    painted(K, "cliff_side", ["#8a6a52", "#987659", "#a68262", "#b38e6c"], 512, 4),
+    painted(K, "cliff_side", ["#86684f", "#8d6e55", "#94745a", "#9b7a60", "#a28066", "#a9876c"], 512, 7),   // close steps: no stripes
     painted(K, "rock_face_03", ["#2a221e", "#3a2f28", "#4a3c32", "#5a4a3d"], 512, 2),
     painted(K, "rocky_trail", ["#8a7058", "#9c8064", "#ad9070", "#bea07c"], 512, 1),
     painted(K, "dry_riverbed_rock", ["#8a6d58", "#94765f", "#9e7f66", "#a8886d"], 512, 5),
     painted(K, "stone_wall", ["#7d6a56", "#927c64", "#a68e72", "#b8a080"], 512, 1),
     painted(K, "dry_riverbed_rock", ["#8a6d58", "#94765f", "#9e7f66"], 256, 8),
     painted(E, "sandstone_blocks_05", ["#a9a296", "#bab3a7", "#c9c2b6", "#d6d0c4"], 512, 1),
-    scanTexture("namaqualand_boulder_02", ["#6e5646", "#86695a", "#9c7e6a", "#b29478"]),
-    scanTexture("namaqualand_boulder_05", ["#6a5446", "#806656", "#977a66", "#ad8f78"]),
+    scanTexture("namaqualand_boulder_02", ["#5a3f30", "#6c4d3b", "#7e5c47", "#906b53"]),   // warm and darker than the ground:
+    scanTexture("namaqualand_boulder_05", ["#563d30", "#684a3a", "#7a5a46", "#8c6952"]),   // pale grey rocks read as glass
     Promise.resolve(null), Promise.resolve(null),
     skyFromHDR(E, "goegap"), skyFromHDR(E, "klippad_sunrise_2", 0.6), skyFromHDR(E, "qwantani_dusk_2_puresky", 0.62),
-    skyFromHDR(K, "qwantani_night_puresky", 0.2), skyFromHDR(K, "qwantani_moonrise_puresky", 0.4), skyFromHDR(K, "kloppenheim_02_puresky", 0.75),
+    skyFromHDR(K, "qwantani_night_puresky", 0.34), skyFromHDR(K, "qwantani_moonrise_puresky", 0.4), skyFromHDR(K, "kloppenheim_02_puresky", 0.75),
   ]);
   const sky: Record<SkyId, string[]> = { day: skies[0], sunrise: skies[1], dusk: skies[2], night: skies[3], moonrise: skies[4], morning: skies[5],
     mist: ["#c9ccd0", "#cdd0d4", "#d2d5d9", "#d8dbdf", "#dfe2e6"] };

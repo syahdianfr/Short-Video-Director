@@ -31,6 +31,9 @@ const TWO_TONE = /* glsl */ `
   vec3 upV = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
   float ndl = max( dot( geometryNormal, sunV ), 0.0 );
   float sunTerm = sunVis * smoothstep( 0.0, uTerm, ndl );                     // 0 = cast/form shadow, 1 = lit
+#ifdef SUN_VCOL
+  sunTerm *= smoothstep( 0.8, 0.97, vColor.r );   // caves: no direct light past the lip (zero-thickness walls leak)
+#endif
   float skyK = mix( uSideK, 1.0, 0.5 + 0.5 * dot( geometryNormal, upV ) );    // up-facing a bit brighter
   vec3 lit = uLitCol * mix( 1.0, ndl, uLambert );                             // keep some cosine modelling
   float facing = max( dot( geometryNormal, geometryViewDir ), 0.0 );        // 1 = faces the lens
@@ -44,15 +47,15 @@ const TWO_TONE = /* glsl */ `
 const DECL = "#include <common>\nuniform vec3 uLitCol; uniform vec3 uShadeCol; uniform vec3 uShadeLift; uniform float uLambert; uniform float uSideK; uniform float uTerm; uniform vec3 uBounce; uniform float uSat;";
 
 /** Lambert (or Phong: its specular term is kept, masked by the shadow) -> two-tone. Call once per material. */
-export function twoTone<T extends THREE.MeshLambertMaterial | THREE.MeshPhongMaterial>(m: T, liftK = 1): T {
+export function twoTone<T extends THREE.MeshLambertMaterial | THREE.MeshPhongMaterial>(m: T, liftK = 1, sunByVcol = false): T {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, TONE);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", DECL + `\n#define LIFT_K ${liftK.toFixed(3)}`)
+      .replace("#include <common>", DECL + `\n#define LIFT_K ${liftK.toFixed(3)}` + (sunByVcol ? "\n#define SUN_VCOL" : ""))
       .replace("#include <lights_fragment_begin>", "float sunVis = 1.0;\n" + LFB)
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + TWO_TONE);
   };
-  m.customProgramCacheKey = () => "twoTone5_" + liftK.toFixed(3);
+  m.customProgramCacheKey = () => "twoTone5_" + liftK.toFixed(3) + (sunByVcol ? "_sv" : "");
   return m;
 }
 

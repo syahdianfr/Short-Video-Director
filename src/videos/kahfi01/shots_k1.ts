@@ -79,7 +79,7 @@ const NIGHT_SAT = 0.28;
 const DAWN_SOFT = { ...DAWN_K, term: 0.45, shade: [0.64, 0.52, 0.48] as [number, number, number] };
 /** the years time-lapse (shot 10): a dimmer moon and a brighter open shade by day */
 const NIGHT_TL = { ...NIGHT_K, lit: [1.0, 1.15, 1.6] as [number, number, number], shade: [0.3, 0.34, 0.5] as [number, number, number] };
-const DAY_TL = { ...DAY_K, shade: [0.8, 0.7, 0.64] as [number, number, number], lift: [0.08, 0.07, 0.07] as [number, number, number] };
+const DAY_TL = { ...DAY_K, lit: [1.3, 1.16, 1.04] as [number, number, number], shade: [1.12, 0.99, 0.9] as [number, number, number], lift: [0.08, 0.07, 0.07] as [number, number, number] };
 // sky / light helpers
 const night = (o: Partial<Env> = {}): Env => ({ light: NIGHT_K, skyA: "night", sunAz: MOON.az, sunEl: MOON.el, moonAz: MOON.az, moonEl: MOON.el, moon: 1, stars: 1, mist: 0.35, sat: NIGHT_SAT, ...o });
 const dusk = (o: Partial<Env> = {}): Env => ({ light: DUSK_K, skyA: "dusk", sunAz: 262, sunEl: 7, stars: 0, mist: 0.15, ...o });
@@ -169,9 +169,12 @@ const DEFS: Omit<ShotDef, "id">[] = [
       const cyc = clamp01(u / 0.82) * 3.0, ph = cyc % 1, settle = sm((u - 0.8) / 0.18);
       // day and night over ~9 frames each way (2 frames flickered), and the time-lapse's own presets: a north face in open
       // shade by day must stay brighter than the same face under the moon
-      const el = 58 * Math.sin(2 * Math.PI * ph - 0.25), az = 100 + 160 * ph, day = sm(el / 48 + 0.5);
+      const el = 58 * Math.sin(2 * Math.PI * ph - 0.25), day = sm(el / 48 + 0.5);
       const L = mixPreset(mixPreset(NIGHT_TL, DAY_TL, day), DAWN_K, settle);
-      const [a1, e1] = blendDir(az, Math.max(3, el), MOON.az, MOON.el, 1 - day), [lAz, lEl] = blendDir(a1, e1, 86, 6, settle);
+      // the light keeps the moon's direction all through the years: swinging it from the western sun to the north-east
+      // moon flipped the whole cliff face from shadow to lit in one frame. By day the face is in open shade either way
+      // (DAY_TL lit = its shade, no direct sun on it, QS 18:17), so only the colours turn from day to night
+      const [lAz, lEl] = blendDir(MOON.az, MOON.el, 86, 6, settle);
       return { light: L, skyA: day > 0.5 ? "day" : "night", skyB: settle > 0 ? "sunrise" : day > 0.5 ? "night" : "day", skyU: settle > 0 ? settle : day > 0.5 ? 1 - day : day,
         sunAz: lAz, sunEl: lEl, sat: lerp(lerp(0.22, 1.04, day), 1.04, settle), stars: (1 - day) * (1 - settle), moonAz: MOON.az, moonEl: MOON.el, moon: (1 - day) * (1 - settle) * 0.8,
         growth: 0.15 + 0.85 * sm(u / 0.75), season: 0.5 - 0.5 * Math.cos(2 * Math.PI * cyc * 0.66), mist: 0.4 * settle };

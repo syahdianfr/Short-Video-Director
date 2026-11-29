@@ -210,9 +210,11 @@ class K1World {
     // ---- sun / moon / stars ----
     const sunDir = dirOf(env.sunAz, env.sunEl), focus = new THREE.Vector3(...(s.shadowAt ?? [0, 0, 0]));
     const Rr = s.shadowR ?? 40;
-    this.sun.position.copy(focus).addScaledVector(sunDir, 400); this.sun.target.position.copy(focus);
-    const sc = this.sun.shadow.camera; sc.left = -Rr; sc.right = Rr; sc.top = Rr; sc.bottom = -Rr; sc.near = 100; sc.far = 900; sc.updateProjectionMatrix();
-    this.sun.shadow.bias = L.bias; this.sun.shadow.normalBias = L.normalBias * (Rr / 12);
+    // wide shots: the shadow box covers the whole view (its edge drew a straight line across the range otherwise)
+    const sDist = s.wide ? 2400 : 400;
+    this.sun.position.copy(focus).addScaledVector(sunDir, sDist); this.sun.target.position.copy(focus);
+    const sc = this.sun.shadow.camera; sc.left = -Rr; sc.right = Rr; sc.top = Rr; sc.bottom = -Rr; sc.near = 100; sc.far = s.wide ? 5200 : 900; sc.updateProjectionMatrix();
+    this.sun.shadow.bias = L.bias; this.sun.shadow.normalBias = L.normalBias * Math.min(Rr / 12, 20);
     this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI;
     this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.hemiI;
     TONE.uLitCol.value.set(...L.lit); TONE.uShadeCol.value.set(...L.shade); TONE.uShadeLift.value.set(...L.lift);

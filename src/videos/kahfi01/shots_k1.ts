@@ -81,7 +81,7 @@ const DEFS: Omit<ShotDef, "id">[] = [
     dof: () => ({ cInf: 5, focus: [0, 1.3, 0] }), env: () => night() },
   // 3 · 9.67-14.97 "Kata Ibnu Katsir ... langit, bumi, siang dan malam ..."  time-lapse: a day passes over the range
   // while the camera orbits the massif (sun east -> behind -> west, dusk, stars, moonrise)
-  { a: 290, b: 449, place: "range", grade: "day", xf: 8, shadowAt: [0, 30, -60], shadowR: 220, wide: true,
+  { a: 290, b: 449, place: "range", grade: "day", xf: 8, shadowAt: [0, 60, -260], shadowR: 1100, wide: true,
     cam: (() => { const C: V3 = [0, 60, -120]; return rig([
       { f: 285, pos: orbitPt(C, 30, 460, 200), look: [0, 196, -260], fov: 46 },
       { f: 449, pos: orbitPt(C, -24, 440, 236), look: [0, 186, -260], fov: 44, curve: ease.linear, via: orbitPt(C, 3, 470, 226) }], { chase: 6, hand: 0.05, seed: 3 }); })(),

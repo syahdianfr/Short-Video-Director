@@ -67,6 +67,7 @@ const rockGeo = (seed: number, w: number, h: number, d: number) => {
 class K1World {
   root = new THREE.Group();
   private range = new THREE.Group(); private gate = new THREE.Group(); private town = new THREE.Group(); private growth = new THREE.Group();
+  private detail = new THREE.Group(); private farSunk!: THREE.Mesh; private farWide!: THREE.Mesh;
   private sun = new THREE.DirectionalLight("#fff1d8", 3);
   private hemi = new THREE.HemisphereLight("#cfe6ff", "#8a6a50", 0.5);
   private skyMat: THREE.ShaderMaterial; private sky: THREE.Mesh; private stars: THREE.Points; private moon: THREE.Mesh; private sunDisc: THREE.Mesh;
@@ -100,7 +101,7 @@ class K1World {
       sc.set([b * (0.85 + 0.15 * warm), b * 0.92, b * (1.05 - 0.15 * warm)], i * 3);
     }
     const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3)); sg.setAttribute("color", new THREE.BufferAttribute(sc, 3));
-    this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false }));
+    this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 3.4, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false }));
     this.stars.renderOrder = -1; this.stars.frustumCulled = false; this.stars.layers.set(NOINK);
     const disc = (moon: boolean, size: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: discTex(moon), transparent: true, depthWrite: false, fog: false })); m.renderOrder = -1; m.frustumCulled = false; m.layers.set(NOINK); return m; };
     this.moon = disc(true, 260); this.sunDisc = disc(false, 420);
@@ -113,34 +114,39 @@ class K1World {
   // ---------------- places ----------------
   private buildRange() {
     const G = this.range, A = this.A, lam = (o: THREE.MeshLambertMaterialParameters) => twoTone(new THREE.MeshLambertMaterial(o));
+    const D = this.detail; G.add(D);
     const near = terrainGeo(200, 250, true); tileUV(near, 200 / 18, 200 / 18);
-    add(G, near, lam({ map: A.ground }));
+    add(D, near, lam({ map: A.ground }));
     // the far terrain shares the near one's material and texel scale, so the 200 m near box never reads as a patch
     const far = terrainGeo(7000, 200, false); tileUV(far, 7000 / 18, 7000 / 18);
-    add(G, far, lam({ map: A.ground }), false);
-    const cliffM = lam({ map: A.cliff }); add(G, cliffGeo(), cliffM); add(G, mouthPatchGeo(), cliffM);
+    this.farSunk = add(G, far, lam({ map: A.ground }), false);
+    // wide shots (the time-lapse orbit) see the whole range from ~450 m: there the fine near box and its cliff read as a
+    // patterned patch, so they swap to one coarse terrain at true height (no near box, no cliff)
+    const wide = terrainGeo(5200, 300, false, 0); tileUV(wide, 5200 / 18, 5200 / 18);
+    this.farWide = add(G, wide, lam({ map: A.ground }), false); this.farWide.visible = false;
+    const cliffM = lam({ map: A.cliff }); add(D, cliffGeo(), cliffM); add(D, mouthPatchGeo(), cliffM);
     // the inside of the rock: albedo darkened with depth (caveAO) and almost no shade lift, so it reads as a dark cave
     // unlit and neutral: lit rock (two-tone) inside the cave fell into the tone map's toe and came out saturated navy or
     // maroon. The vertex colours are the light from the mouth (caveAO); `caveTint` is set per shot (night is darker).
     const caveM = (o: THREE.MeshBasicMaterialParameters) => { const m = new THREE.MeshBasicMaterial({ ...o, color: this.caveTint }); m.color = this.caveTint; return m; };
-    const cave = add(G, caveGeo(), caveM({ map: A.cave, side: THREE.DoubleSide, vertexColors: true }));
+    const cave = add(D, caveGeo(), caveM({ map: A.cave, side: THREE.DoubleSide, vertexColors: true }));
     cave.receiveShadow = true;
     const stop = new THREE.PlaneGeometry(4, 3); stop.translate(0, 1.2, -CAVE_DEPTH - 0.6);
-    add(G, stop, new THREE.MeshBasicMaterial({ color: "#050304" }), false);
+    add(D, stop, new THREE.MeshBasicMaterial({ color: "#050304" }), false);
     const floor = new THREE.PlaneGeometry(9, CAVE_DEPTH + 0.3, 6, 40); floor.rotateX(-Math.PI / 2); floor.translate(0, 0.012, -CAVE_DEPTH / 2 + 0.05); tileUV(floor, 3, 4.5);
     const floorM = new THREE.MeshBasicMaterial({ map: A.trail, vertexColors: true }); floorM.color = this.caveFloor;
-    add(G, shadeByCave(floor), floorM, false);
+    add(D, shadeByCave(floor), floorM, false);
     // (no path ribbon: at grazing angles it read as a floating plank; the walkers and the boulders show the way)
     // scanned boulders along the path (they also hide part of the group: the count is never readable)
     const spots: [number, number, number, number, number][] = [[3.6, 27.5, 2.6, 0.4, 0], [8.6, 33, 3.4, 2.1, 1], [-2.4, 18.5, 2.2, 1.2, 0], [5.4, 16.2, 1.6, 3.0, 1], [-4.2, 6.5, 2.8, 0.7, 0], [3.8, 4.4, 1.9, 2.4, 1]];
     const rockM = A.boulders.map((map) => lam({ map }));
     spots.forEach(([x, z, h, yaw, k], i) => {
       const m = new THREE.Mesh(rockGeo(i * 3.1 + 1, h * 0.62, h * 0.62, h * 0.5), rockM[k % rockM.length]);
-      m.position.set(x, groundY(x, z) - 0.25, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; G.add(m);
+      m.position.set(x, groundY(x, z) - 0.25, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; D.add(m);
     });
     // two big rock shoulders flanking the cliff foot
     for (const [x, z, s, yaw] of [[-15, -0.5, 7, 0.2], [16, -0.6, 6, -0.3]] as [number, number, number, number][]) {
-      const m = new THREE.Mesh(rockGeo(x, s * 0.8, s * 0.7, s * 0.55), rockM[0]); m.position.set(x, groundY(x, z + 5) - 1.2, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; G.add(m);
+      const m = new THREE.Mesh(rockGeo(x, s * 0.8, s * 0.7, s * 0.55), rockM[0]); m.position.set(x, groundY(x, z + 5) - 1.2, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; D.add(m);
     }
     // growth round the mouth over the years (time-lapse): shrub cards at the cliff foot and on ledges by the opening
     for (let i = 0; i < 11; i++) {
@@ -198,6 +204,7 @@ class K1World {
     const s: ShotDef = shotId ? shotById(shotId) : shotAt(f), t = f / FPS, u = clamp01((f - s.a) / Math.max(1, s.b - s.a));
     this.poseCam(f, cam, s.id); cam.layers.enable(NOINK);
     this.range.visible = s.place === "range"; this.gate.visible = s.place === "gate"; this.town.visible = s.place === "town";
+    this.detail.visible = !s.wide; this.farSunk.visible = !s.wide; this.farWide.visible = !!s.wide;
     const env = s.env(f, u);
     const L = env.light;
     // ---- sun / moon / stars ----
@@ -259,7 +266,7 @@ class K1World {
     // shrubs: cards that swell in over the years; their dryness follows the season (quantised, so canvases are reused)
     for (const g of this.grow) {
       const v = smooth((gk - g.k) / 0.35);
-      if (v > 0.02) people.push({ key: `shrub_${g.seed}_${dry}`, draw: drawShrub(g.seed, dry), x: g.x, y: g.y, z: g.z, sc: g.s * v, res: 0.6 });
+      if (v > 0.02 && !s.wide) people.push({ key: `shrub_${g.seed}_${dry}`, draw: drawShrub(g.seed, dry), x: g.x, y: g.y, z: g.z, sc: g.s * v, res: 0.6 });
     }
     let ai = 0;
     for (const pp of people) {
@@ -304,9 +311,12 @@ export const makeK1 = async (): Promise<HostedWorld> => {
     scanTexture("namaqualand_boulder_05", ["#563d30", "#684a3a", "#7a5a46", "#8c6952"]),   // pale grey rocks read as glass
     Promise.resolve(null), Promise.resolve(null),
     skyFromHDR(E, "goegap"), skyFromHDR(E, "klippad_sunrise_2", 0.6), skyFromHDR(E, "qwantani_dusk_2_puresky", 0.62),
-    skyFromHDR(K, "qwantani_night_puresky", 0.34), skyFromHDR(K, "qwantani_moonrise_puresky", 0.4), skyFromHDR(K, "kloppenheim_02_puresky", 0.75),
+    skyFromHDR(K, "qwantani_night_puresky", 0.2), skyFromHDR(K, "qwantani_moonrise_puresky", 0.4), skyFromHDR(K, "kloppenheim_02_puresky", 0.75),
   ]);
-  const sky: Record<SkyId, string[]> = { day: skies[0], sunrise: skies[1], dusk: skies[2], night: skies[3], moonrise: skies[4], morning: skies[5],
+  // night: a moonlit navy, a little lighter at the horizon (the HDRI's own night stops came out neutral grey and the stars
+  // vanished in them); its stops still set the horizon glow's share
+  const night = ["#4a5677", "#36405f", "#252e4a", "#171f37", "#0d1328"];
+  const sky: Record<SkyId, string[]> = { day: skies[0], sunrise: skies[1], dusk: skies[2], night, moonrise: skies[4], morning: skies[5],
     mist: ["#c9ccd0", "#cdd0d4", "#d2d5d9", "#d8dbdf", "#dfe2e6"] };
   const w = new K1World({ cliff, cave, trail, ground, wall, far, paving, boulders: [b2, b5], face, branches, sky });
   return {

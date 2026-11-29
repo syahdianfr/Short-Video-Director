@@ -23,6 +23,8 @@ export type ShotDef = {
   shadowAt?: V3; shadowR?: number; group?: (f: number) => Member[]; seated?: [number, number, number, number][]; youth?: boolean;
   /** sleepers lying across the cave floor: x, z, seed, flip (1 = head to the right) */
   lying?: [number, number, number, number][];
+  /** wide view of the whole range: coarse terrain only (the near box and the cliff read as a patch from ~450 m) */
+  wide?: boolean;
 };
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -79,7 +81,7 @@ const DEFS: Omit<ShotDef, "id">[] = [
     dof: () => ({ cInf: 5, focus: [0, 1.3, 0] }), env: () => night() },
   // 3 · 9.67-14.97 "Kata Ibnu Katsir ... langit, bumi, siang dan malam ..."  time-lapse: a day passes over the range
   // while the camera orbits the massif (sun east -> behind -> west, dusk, stars, moonrise)
-  { a: 290, b: 449, place: "range", grade: "day", xf: 8, shadowAt: [0, 30, -60], shadowR: 220,
+  { a: 290, b: 449, place: "range", grade: "day", xf: 8, shadowAt: [0, 30, -60], shadowR: 220, wide: true,
     cam: (() => { const C: V3 = [0, 60, -120]; return rig([
       { f: 285, pos: orbitPt(C, 30, 460, 200), look: [0, 196, -260], fov: 46 },
       { f: 449, pos: orbitPt(C, -24, 440, 236), look: [0, 186, -260], fov: 44, curve: ease.linear, via: orbitPt(C, 3, 470, 226) }], { chase: 6, hand: 0.05, seed: 3 }); })(),

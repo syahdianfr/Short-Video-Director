@@ -44,6 +44,7 @@ Show the prophets, their family and the companions through their presence instea
 - **Companions are present only through traces:** a row of sandals at the door, an empty place in a row, sound (a murmur of voices without words), never hands, backs, shadows or silhouettes.
 
 **Who may be a character card, WITH a face (decided by the user):** everyone not in the list above. That means ordinary people (a merchant, a traveller, a student, a farmer), and historical figures who are not prophets, the Prophet's family or companions (later scholars, rulers, builders, scientists, e.g. al-Khwarizmi, Ibn Sina, Salahuddin, Walisongo). Their look follows historical sources: period clothing, region and age from the history books and the reference board (`docs/04-referensi-karakter.md`), never a modern guess.
+- **Ashabul Kahfi series (user decision, 2026-11-29):** the young men of the cave are never shown with a face in any part. They appear only from behind, as silhouettes (a warm rim at most) or as dark shapes in shadow, and never in a countable row before the part that discusses their number (QS 18:22).
 - Characters dress modestly and plausibly for their period. Women wear hijab and loose clothing. No exposed awrah.
 - No romance scenes, no music-playing characters and no alcohol.
 - Expressions are dignified. Grief, awe, gratitude, determination and concentration are fine. Laughing is not, and neither are mocking faces, smug faces or exaggerated gags.

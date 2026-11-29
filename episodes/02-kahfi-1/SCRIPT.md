@@ -1,5 +1,5 @@
 # Seri Ashabul Kahfi, part 1 dari 5: "Dibuka dengan pertanyaan" — naskah v1 (2026-11-29)
-APPROVED: disetujui pengguna 2026-11-29 (implisit: pengguna meminta VO dibuat dari naskah v1)
+APPROVED: disetujui pengguna 2026-11-29 ("Naskah oke")
 REVIEW: pending   <!-- diganti "reviewed by <nama ustadz>, <tanggal>" setelah pengguna mengonfirmasi -->
 Bahasa: ID (ragam santai, dicek bahasa-inti: KERAS 0, TINJAU 0) · Panjang: 216 kata (perkiraan ±80 dtk dengan suara dan kecepatan episode 1)
 Suara: TTS open-source (pilihan pengguna, kredit ElevenLabs habis): model Wikidepia/indonesian-tts v1.2 (VITS, Coqui), penutur SU-01899 dari data OpenSLR (relawan, CC BY-SA). **Bobot model non-komersial.** Suara "ardi"/"gadis" (dilatih dari keluaran Azure TTS) dan "wibowo" (audiobook tak jelas sumbernya) tidak dipakai. Kloning suara Mizani ditolak: suara orang sungguhan yang dilisensikan hanya lewat ElevenLabs. VO final `voice.wav` 80,5 dtk (dipercepat 1,1×), waktu kata `words.json`, batas kalimat `voice.segments.json`.
@@ -63,10 +63,10 @@ Visual adalah ilustrasi, bukan klaim. Supaya tidak "mengarang lewat gambar":
 **Koreksi visual dari QS 18:17:** matahari tidak menyinari bagian dalam gua. Di dunia 3D, mulut gua menghadap utara dan matahari selalu lewat di belakang tebing (timur, selatan, lalu barat); saat terbit dan terbenam ia hanya menyerempet muka tebing. Rencana awal "cahaya pagi masuk ke gua" dibatalkan.
 
 **Untuk review ustadz:**
-- Pemuda Ashabul Kahfi bukan nabi dan bukan sahabat, jadi menurut aturan seri boleh tampil. Di part 1 wajah mereka tidak diperlihatkan (punggung atau bayangan). Keputusan wajah untuk part 2-4 menunggu pengguna.
+- Pemuda Ashabul Kahfi bukan nabi dan bukan sahabat, tetapi atas keputusan pengguna wajah mereka tidak pernah ditampilkan di seri ini (punggung, siluet, bayangan).
 - Teks ayat ditampilkan sebagai kartu Arab yang benar, memudar pelan, tidak dibacakan suara AI. Pengucapan ayat oleh TTS rawan salah makhraj.
 
 ## Keputusan
 1. Suara: TTS open-source generik (dipilih pengguna).
-2. Wajah pemuda di part 2-4: belum dijawab. Part 1 hanya siluet dari belakang/duduk.
+2. Wajah pemuda: tidak pernah ditampilkan di seluruh seri (pengguna memilih opsi 2, 2026-11-29). Mereka hanya tampil dari belakang, sebagai siluet, atau dalam bayangan.
 3. Wiring: A (hybrid), kamera aktif dengan rig bergaya onetake (metode, bukan kode: onetake berlisensi non-komersial).

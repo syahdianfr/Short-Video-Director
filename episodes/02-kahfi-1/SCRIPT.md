@@ -1,0 +1,69 @@
+# Seri Ashabul Kahfi, part 1 dari 5: "Dibuka dengan pertanyaan" — naskah v1 (2026-11-29)
+APPROVED: belum
+REVIEW: pending   <!-- diganti "reviewed by <nama ustadz>, <tanggal>" setelah pengguna mengonfirmasi -->
+Bahasa: ID (ragam santai, dicek bahasa-inti: KERAS 0, TINJAU 0) · Panjang: 216 kata (perkiraan ±80 dtk dengan suara dan kecepatan episode 1)
+Suara: belum diputuskan (lihat "Keputusan terbuka") · Latar suara: senandung vokal/drone tanpa alat musik (sama dengan episode 1) · Wiring: belum diputuskan
+
+## Kerangka seri (setiap part = satu blok ayat, urut mushaf)
+| Part | Ayat | Isi |
+|---|---|---|
+| 1 | Al-Kahfi 18:9-12 | Pembuka berupa pertanyaan, ringkasan kisah, doa ayat 10, hadis 10 ayat pertama dan Dajjal |
+| 2 | 18:13-16 | Pemuda beriman, hati diteguhkan, berdiri menyatakan tauhid, kaum menyembah selain Allah, keputusan ke gua |
+| 3 | 18:17-18 | Matahari condong dari gua, tidur seperti terjaga, dibolak-balik, anjing di ambang pintu, rasa gentar |
+| 4 | 18:19-20 | Terbangun, "sehari atau setengah hari", uang perak ke kota, berhati-hati, ancaman dirajam |
+| 5 | 18:21-26 | Ditemukan, janji Allah benar, perselisihan bangunan, jumlah mereka, adab "insya Allah", 309 tahun |
+
+## Fakta dan sumber
+Teks diambil dari dataset terbuka di GitHub karena quran.com, sunnah.com dan quran.kemenag.go.id diblokir jaringan container:
+- terjemahan Kemenag dari `fawazahmed0/quran-api` edisi `ind-indonesianislam`, sumber quranenc.com;
+- Sahih Muslim Arab, Indonesia dan Inggris dari `fawazahmed0/hadith-api`;
+- Tafsir Ibnu Katsir (ringkasan berbahasa Inggris) dari `spa5k/tafsir_api`.
+
+| Klaim di naskah | Sumber | Status |
+|---|---|---|
+| Kutipan 18:9, 18:10, 18:11, 18:12 | Terjemahan Kemenag, dikutip kata per kata (catatan kaki dibuang) | cocok dengan dataset |
+| Arab doa 18:10: رَبَّنَآ ءَاتِنَا مِن لَّدُنكَ رَحۡمَةࣰ وَهَيِّئۡ لَنَا مِنۡ أَمۡرِنَا رَشَدࣰا | Mushaf Utsmani Hafs (King Fahd Complex), dari dataset yang sama | tampil sebagai kartu teks, tidak dibacakan TTS |
+| Ibnu Katsir: kisah mereka tidak lebih menakjubkan dibanding kuasa Allah menciptakan langit, bumi, pergantian siang dan malam | Tafsir Ibnu Katsir, QS 18:9 (juga dari Mujahid dan Ibnu Abbas) | cocok |
+| "Kami tutup telinga mereka" = Allah menidurkan mereka bertahun-tahun | Tafsir Ibnu Katsir, QS 18:11 | cocok |
+| Nama pemuda, nama raja, nama kota tidak disebut di Al-Qur'an maupun hadis sahih | Teks 18:9-26 tidak menyebutnya; tidak ditemukan hadis marfu' sahih yang menyebut nama | **cek ke ustadz** (klaim "tidak ada" sulit dibuktikan penuh) |
+| "Siapa yang menghafal sepuluh ayat dari awal surat Al-Kahfi, dia akan terpelihara dari Dajjal" | Abu Darda', Sahih Muslim no. 809 (di dataset: urutan 1883, kitab 6 hadis 311). Terjemahan Indonesia: "...maka ia akan terpelihara dari (kejahatan) Dajjal" | cocok. Catatan: di jalur Syu'bah tertulis "dari akhir surat Al-Kahfi"; jalur Hisyam dan Hammam "dari awal". Naskah memakai "awal" (lafaz utama Muslim) |
+| Doa itu ayat ke-10, jadi termasuk sepuluh ayat pertama | Penomoran mushaf: doa ada di 18:10 | cocok |
+
+**Sengaja tidak dipakai di part 1:**
+- **Sebab turunnya surat** (Quraisy mengutus an-Nadr dan Uqbah ke pendeta Yahudi di Madinah). Diriwayatkan Ibnu Ishaq dari "seorang tua dari Mesir" yang tidak disebut namanya, dari Ikrimah, dari Ibnu Abbas. Ada perawi majhul, jadi tidak diceritakan sebagai fakta. Kalau mau dipakai di part 5 (bab "insya Allah"), harus dengan keterangan "riwayat Ibnu Ishaq, sanadnya lemah".
+- **Nama-nama pemuda, Raja Diqyanus/Decius, kota Afsus/Ephesus, nama anjing Qithmir.** Tidak ada di Al-Qur'an, tidak dari hadis sahih.
+- **Jumlah pemuda.** Ditahan sampai part 5. Al-Qur'an sengaja membiarkannya terbuka (18:22). Pendapat "tujuh" dari Ibnu Abbas sanadnya sahih menurut Ibnu Katsir, tapi itu mawquf, bukan sabda Nabi ﷺ.
+- **Keutamaan membaca Al-Kahfi hari Jumat.** Hadisnya di luar Bukhari-Muslim dan derajatnya diperselisihkan.
+
+## Rencana visual dan adab (kamera selalu bergerak)
+Visual adalah ilustrasi, bukan klaim. Supaya tidak "mengarang lewat gambar":
+- **Arsitektur dan pakaian netral:** batu kasar, wol, tanpa kolom kuil Romawi. Gaya Romawi diam-diam membenarkan versi Ephesus/Decius.
+- **Jumlah pemuda dibuat tidak terbaca** di part 1-4: rombongan sebagian tertutup batu, bayangan, atau keluar frame.
+- **Nabi ﷺ disebut** → kaligrafi "مُحَمَّد ﷺ" saja, tanpa sosok. Ini sama dengan episode 1.
+- **Abu Darda'** (sahabat, perawi hadis) tidak disebut dan tidak tampil.
+
+| # | VO | Tampil di layar | Kamera |
+|---|---|---|---|
+| 1 | Hook | Langit malam penuh bintang di atas pegunungan batu | Crane turun dari langit ke punggung gunung |
+| 2 | Kutipan 18:9 | Mulut gua gelap di tebing, kabut tipis | Dolly maju pelan ke mulut gua, sedikit roll |
+| 3 | Ibnu Katsir: langit, bumi, siang, malam | Time-lapse matahari dan bulan melintas di atas pegunungan | Orbit lebar mengelilingi puncak |
+| 4 | Mereka siapa? | Rombongan pemuda dari belakang di jalan setapak berbatu saat senja, jumlah tak terbaca | Tracking menyamping, lalu naik |
+| 5 | Nama, raja, kota tidak disebut | Gerbang kota batu kosong di kabut, makin pudar | Push-in, lalu fokus dilepas (blur) |
+| 6 | Ninggalin kaum, ke gua | Rombongan mendaki menuju mulut gua | Kamera mengikuti dari belakang, naik ke ambang gua |
+| 7 | Doa (18:10) | Dari dalam gua: mulut gua terang, sosok-sosok duduk sebagai bayangan; kartu teks Arab doa 18:10 memudar masuk | Push-in sangat pelan, tanpa guncangan |
+| 8 | "Kami tutup telinga mereka" | Suara angin dan langkah memudar sampai sunyi; debu turun di cahaya | Tarik mundur keluar dari gua |
+| 9 | "Kemudian Kami bangunkan" | Time-lapse: tanaman tumbuh menutupi mulut gua, musim berganti, lalu seberkas cahaya pagi masuk | Kamera melayang dari luar ke dalam |
+| 10 | Ringkasan | Pegunungan dari udara | Crane naik |
+| 11 | Nabi ﷺ bersabda | Kaligrafi "مُحَمَّد ﷺ" di langit fajar, tanpa sosok | Drift pelan ke atas |
+| 12 | Ayat kesepuluh | Kartu teks Arab doa 18:10 lagi, ditandai sebagai ayat ke-10 dengan nomor ayat Arab ١٠ | Push-in lambat |
+| 13 | Pelajaran | Pemuda masa kini (karakter episode 1) duduk di tangga malam, menunduk | Orbit setengah lingkaran |
+| 14 | Penutup | Kembali ke mulut gua saat fajar | Dolly masuk ke gelap |
+
+**Untuk review ustadz:**
+- Pemuda Ashabul Kahfi bukan nabi dan bukan sahabat, jadi menurut aturan seri boleh tampil. Di part 1 wajah mereka tidak diperlihatkan (punggung atau bayangan). Keputusan wajah untuk part 2-4 menunggu pengguna.
+- Teks ayat ditampilkan sebagai kartu Arab yang benar, memudar pelan, tidak dibacakan suara AI. Pengucapan ayat oleh TTS rawan salah makhraj.
+
+## Keputusan terbuka (dari pengguna)
+1. Cara membuat suara (kloning dari GitHub vs suara Mizani yang sama lewat ElevenLabs).
+2. Pemuda boleh tampil berwajah di part 2-4, atau tetap dari belakang/bayangan.
+3. Wiring HyperFrames: A (hybrid) atau B (full port).

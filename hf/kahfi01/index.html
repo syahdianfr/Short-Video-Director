@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1440, height=2560" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1440px; height: 2560px; overflow: hidden; background: #000; }
+      #plate { position: absolute; left: 0; top: 0; width: 1440px; height: 2560px; object-fit: cover; z-index: 1; }
+    </style>
+  </head>
+  <body>
+    <!-- Ashabul Kahfi part 1 (QS 18:9-12). The 3D plate is rendered by Remotion + three.js (src/videos/kahfi01);
+         this edit adds the Arabic du'a of 18:10, the name card for the Prophet ﷺ (calligraphy only, never a figure),
+         the source labels, and the voice / vocal-hum bed / SFX stems (tools/audio_k1.py). -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="81.5" data-width="1440" data-height="2560">
+      <video id="plate" class="clip" src="assets/plate.mp4" muted playsinline data-start="0" data-duration="81.5" data-track-index="0"></video>
+
+      <div id="doa1" data-composition-id="doa1" data-composition-src="compositions/doa1.html" data-start="32.25" data-duration="7.0"
+           data-track-index="1" data-track-kind="graphics" data-width="1440" data-height="2560" style="z-index: 3"></div>
+      <div id="nama" data-composition-id="nama" data-composition-src="compositions/nama.html" data-start="58.6" data-duration="2.9"
+           data-track-index="1" data-track-kind="graphics" data-width="1440" data-height="2560" style="z-index: 3"></div>
+      <div id="doa2" data-composition-id="doa2" data-composition-src="compositions/doa2.html" data-start="66.65" data-duration="3.4"
+           data-track-index="1" data-track-kind="graphics" data-width="1440" data-height="2560" style="z-index: 3"></div>
+      <div id="refs" data-composition-id="refs" data-composition-src="compositions/refs.html" data-start="0" data-duration="81.5"
+           data-track-index="2" data-track-kind="graphics" data-width="1440" data-height="2560" style="z-index: 4"></div>
+
+      <!-- voice + wordless hum + SFX, mixed and limited by tools/audio_k1.py (-14 LUFS, -1.5 dBFS); stems in out/kahfi01/audio -->
+      <audio id="mix" class="clip" src="assets/mix.wav" data-start="0" data-duration="81.5" data-track-index="3" data-volume="1"></audio>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

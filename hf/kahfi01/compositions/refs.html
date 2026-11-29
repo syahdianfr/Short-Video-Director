@@ -1,0 +1,24 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    /* source labels: small, low in the safe zone, only while the quoted text is being read */
+    .ref { position: absolute; left: 0; right: 0; top: 1560px; text-align: center; font-family: "Lato", sans-serif; font-weight: 700;
+      font-size: 40px; letter-spacing: 0.04em; color: rgba(255, 246, 228, 0.92); text-shadow: 0 0 10px rgba(0, 0, 0, 0.85), 0 2px 18px rgba(0, 0, 0, 0.7); }
+  </style>
+  <div id="root" data-composition-id="refs" data-width="1440" data-height="2560">
+    <div id="ref-9" class="clip ref" data-start="4.0" data-duration="5.4"><span id="ref-9-t">QS. Al-Kahfi [18]: 9</span></div>
+    <div id="ref-ik" class="clip ref" data-start="9.8" data-duration="4.9"><span id="ref-ik-t">Tafsir Ibnu Katsir, QS. 18: 9</span></div>
+    <div id="ref-10" class="clip ref" data-start="32.45" data-duration="6.7"><span id="ref-10-t">QS. Al-Kahfi [18]: 10</span></div>
+    <div id="ref-11" class="clip ref" data-start="40.9" data-duration="3.9"><span id="ref-11-t">QS. Al-Kahfi [18]: 11</span></div>
+    <div id="ref-12" class="clip ref" data-start="48.25" data-duration="7.5"><span id="ref-12-t">QS. Al-Kahfi [18]: 12</span></div>
+    <div id="ref-hm" class="clip ref" data-start="61.5" data-duration="5.0"><span id="ref-hm-t">HR. Muslim no. 809</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    for (const [id, a, d] of [["ref-9", 4.0, 5.4], ["ref-ik", 9.8, 4.9], ["ref-10", 32.45, 6.7], ["ref-11", 40.9, 3.9], ["ref-12", 48.25, 7.5], ["ref-hm", 61.5, 5.0]]) {
+      tl.fromTo(`#${id}-t`, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "sine.out" }, a);
+      tl.to(`#${id}-t`, { opacity: 0, duration: 0.4, ease: "sine.in" }, a + d - 0.45);
+    }
+    window.__timelines["refs"] = tl;
+  </script>
+</template>

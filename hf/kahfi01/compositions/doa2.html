@@ -1,0 +1,22 @@
+<template>
+  <style>
+    @font-face { font-family: "AmiriQuranK1"; src: url("assets/fonts/amiri-quran-arabic-400-normal.woff2") format("woff2"); }
+    #root { position: absolute; inset: 0; }
+    #doa2-box { position: absolute; left: 160px; right: 160px; top: 470px; text-align: center; }
+    #doa2-ar { font-family: "AmiriQuranK1"; font-size: 86px; line-height: 1.85; color: #fff6e4; direction: rtl;
+      text-shadow: 0 0 18px rgba(20, 10, 4, 0.85), 0 0 46px rgba(20, 10, 4, 0.6); }
+    /* the end-of-ayah sign with the verse number 10, drawn by the font */
+    #doa2-num { color: #f0cf8a; }
+  </style>
+  <div id="root" data-composition-id="doa2" data-width="1440" data-height="2560">
+    <div id="doa2-box" class="clip" data-start="0" data-duration="3.4" data-layout-allow-overflow>
+      <div id="doa2-ar" lang="ar" dir="rtl">رَبَّنَاۤ ءَاتِنَا مِن لَّدُنكَ رَحۡمَةࣰ<br />وَهَیِّئۡ لَنَا مِنۡ أَمۡرِنَا رَشَدࣰا <span id="doa2-num">۝١٠</span></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#doa2-ar", { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "sine.inOut" }, 0.15);
+    tl.to("#doa2-ar", { opacity: 0, duration: 0.6, ease: "sine.inOut" }, 2.7);
+    window.__timelines["doa2"] = tl;
+  </script>
+</template>

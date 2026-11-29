@@ -14,7 +14,7 @@ import { smallMosque, streetLamp, add, rnd, tileUV } from "../ep01/props";
 import { drawYouthDown } from "../ep01/people";
 import type { HostedWorld } from "../ep01/Stage";
 import { applyCam, V3 } from "./camrig";
-import { painted, skyFromHDR, scanned } from "./assets_k1";
+import { painted, skyFromHDR, scanTexture } from "./assets_k1";
 import { WOOLS, drawBack, drawSeated } from "./people_k1";
 import { terrainGeo, cliffGeo, mouthPatchGeo, caveGeo, shadeByCave, groundY, pathAt, fbm, CAVE_DEPTH } from "./terrain_k1";
 import { shotAt, shotById, ShotDef, SkyId, FPS } from "./shots_k1";
@@ -25,7 +25,7 @@ const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 
 type Assets = {
   cliff: THREE.Texture; cave: THREE.Texture; trail: THREE.Texture; ground: THREE.Texture; wall: THREE.Texture; far: THREE.Texture;
-  paving: THREE.Texture; boulders: THREE.Object3D[]; face: THREE.Object3D | null; branches: THREE.Object3D | null; sky: Record<SkyId, string[]>;
+  paving: THREE.Texture; boulders: THREE.Texture[]; face: THREE.Object3D | null; branches: THREE.Object3D | null; sky: Record<SkyId, string[]>;
 };
 
 const dirOf = (az: number, el: number) => {
@@ -41,6 +41,22 @@ const discTex = (moon: boolean) => {
   if (moon) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(150,160,190,0.35)";
     for (const [x, y, r] of [[0.44, 0.42, 0.06], [0.56, 0.55, 0.05], [0.5, 0.36, 0.035], [0.4, 0.58, 0.04]]) { g.beginPath(); g.arc(x * S, y * S, r * S, 0, 7); g.fill(); } }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
+
+/** a lumpy boulder (about 5k triangles): an icosphere pushed out by noise, flattened at the base. The scanned Poly Haven
+ *  boulders (290k triangles each) made every frame several seconds slower under the software renderer. */
+const rockGeo = (seed: number, w: number, h: number, d: number) => {
+  const g = new THREE.IcosahedronGeometry(1, 4), p = g.attributes.position as THREE.BufferAttribute, uv: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const v = new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)).normalize();
+    const n = 0.75 + 0.45 * fbm(v.x * 1.7 + seed, v.y * 1.7 + v.z * 1.3 + seed * 0.37) + 0.08 * fbm(v.x * 6 + seed, v.z * 6 - v.y * 2);
+    const y = v.y < -0.2 ? -0.2 - (v.y + 0.2) * 0.15 : v.y;
+    p.setXYZ(i, v.x * n * w, (y + 0.2) * n * h, v.z * n * d);
+    uv.push(0.5 + Math.atan2(v.z, v.x) / (2 * Math.PI), 0.5 + v.y * 0.5);
+  }
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
 };
 
 class K1World {
@@ -100,7 +116,7 @@ class K1World {
     const G = this.range, A = this.A, lam = (o: THREE.MeshLambertMaterialParameters) => twoTone(new THREE.MeshLambertMaterial(o));
     const near = terrainGeo(200, 250, true); tileUV(near, 200 / 18, 200 / 18);
     add(G, near, lam({ map: A.ground }));
-    const far = terrainGeo(7000, 280, false); tileUV(far, 7000 / 140, 7000 / 140);
+    const far = terrainGeo(7000, 200, false); tileUV(far, 7000 / 140, 7000 / 140);
     add(G, far, lam({ map: A.far }), false);
     const cliffM = lam({ map: A.cliff }); add(G, cliffGeo(), cliffM); add(G, mouthPatchGeo(), cliffM);
     // the inside of the rock: albedo darkened with depth (caveAO) and almost no shade lift, so it reads as a dark cave
@@ -121,8 +137,15 @@ class K1World {
     const pm = lam({ map: A.trail, polygonOffset: true, polygonOffsetFactor: -2 }); add(G, pg, pm, false);
     // scanned boulders along the path (they also hide part of the group: the count is never readable)
     const spots: [number, number, number, number, number][] = [[3.6, 27.5, 2.6, 0.4, 0], [8.6, 33, 3.4, 2.1, 1], [-2.4, 18.5, 2.2, 1.2, 0], [5.4, 16.2, 1.6, 3.0, 1], [-4.2, 6.5, 2.8, 0.7, 0], [3.8, 4.4, 1.9, 2.4, 1]];
-    for (const [x, z, h, yaw, k] of spots) { const src = A.boulders[k % A.boulders.length]; if (!src) continue; const b = src.clone(); b.scale.multiplyScalar(h / 2.6); b.position.set(x, groundY(x, z) - 0.2, z); b.rotation.y = yaw; G.add(b); }
-    if (A.face) for (const [x, z, s, yaw] of [[-16, -1.5, 9, 0.2], [17, -1.2, 8, -0.3]] as [number, number, number, number][]) { const f = A.face.clone(); f.scale.multiplyScalar(s / 4); f.position.set(x, groundY(x, z + 4) - 1, z); f.rotation.y = yaw; G.add(f); }
+    const rockM = A.boulders.map((map) => lam({ map }));
+    spots.forEach(([x, z, h, yaw, k], i) => {
+      const m = new THREE.Mesh(rockGeo(i * 3.1 + 1, h * 0.62, h * 0.62, h * 0.5), rockM[k % rockM.length]);
+      m.position.set(x, groundY(x, z) - 0.25, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; G.add(m);
+    });
+    // two big rock shoulders flanking the cliff foot
+    for (const [x, z, s, yaw] of [[-15, -0.5, 7, 0.2], [16, -0.6, 6, -0.3]] as [number, number, number, number][]) {
+      const m = new THREE.Mesh(rockGeo(x, s * 0.8, s * 0.7, s * 0.55), rockM[0]); m.position.set(x, groundY(x, z + 5) - 1.2, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; G.add(m);
+    }
     // growth around the mouth (time-lapse): dry branches + leaf clusters that swell over the years
     G.add(this.growth);
     for (let i = 0; i < 14; i++) {
@@ -263,16 +286,15 @@ export const makeK1 = async (): Promise<HostedWorld> => {
     painted(K, "stone_wall", ["#7d6a56", "#927c64", "#a68e72", "#b8a080"], 512, 1),
     painted(K, "dry_riverbed_rock", ["#8a6d58", "#94765f", "#9e7f66"], 256, 8),
     painted(E, "sandstone_blocks_05", ["#a9a296", "#bab3a7", "#c9c2b6", "#d6d0c4"], 512, 1),
-    scanned("namaqualand_boulder_02", ["#6e5646", "#86695a", "#9c7e6a", "#b29478"], 2.6).catch(() => null),
-    scanned("namaqualand_boulder_05", ["#6a5446", "#806656", "#977a66", "#ad8f78"], 2.6).catch(() => null),
-    scanned("rock_face_01", ["#6e5442", "#84664f", "#9a785c", "#b08a6a"], 4).catch(() => null),
-    scanned("dry_branches_medium_01", ["#3e3024", "#54412f", "#6a533c"], 1.2).catch(() => null),
+    scanTexture("namaqualand_boulder_02", ["#6e5646", "#86695a", "#9c7e6a", "#b29478"]),
+    scanTexture("namaqualand_boulder_05", ["#6a5446", "#806656", "#977a66", "#ad8f78"]),
+    Promise.resolve(null), Promise.resolve(null),
     skyFromHDR(E, "goegap"), skyFromHDR(E, "klippad_sunrise_2", 0.6), skyFromHDR(E, "qwantani_dusk_2_puresky", 0.62),
     skyFromHDR(K, "qwantani_night_puresky", 0.2), skyFromHDR(K, "qwantani_moonrise_puresky", 0.4), skyFromHDR(K, "kloppenheim_02_puresky", 0.75),
   ]);
   const sky: Record<SkyId, string[]> = { day: skies[0], sunrise: skies[1], dusk: skies[2], night: skies[3], moonrise: skies[4], morning: skies[5],
     mist: ["#c9ccd0", "#cdd0d4", "#d2d5d9", "#d8dbdf", "#dfe2e6"] };
-  const w = new K1World({ cliff, cave, trail, ground, wall, far, paving, boulders: [b2, b5].filter((x): x is THREE.Group => !!x), face, branches, sky });
+  const w = new K1World({ cliff, cave, trail, ground, wall, far, paving, boulders: [b2, b5], face, branches, sky });
   return {
     root: w.root,
     update: (f, cam, scene, shot) => w.update(f, cam, scene, shot),

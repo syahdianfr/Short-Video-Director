@@ -17,3 +17,9 @@ public/*/models/
 # rebuilt by tools/audio_ep01.py
 public/ep01/mix.wav
 __pycache__/
+
+# HyperFrames media (rebuilt: plate from Remotion, mix from tools/audio_k1.py)
+hf/*/assets/*.mp4
+hf/*/assets/*.wav
+hf/*/renders/
+hf/*/.hyperframes/

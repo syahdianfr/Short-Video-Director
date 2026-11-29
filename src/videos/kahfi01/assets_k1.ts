@@ -62,3 +62,9 @@ export const scanned = async (id: string, pal: string[], height: number) => {
   const wrap = new THREE.Group(); wrap.add(root);
   return wrap;
 };
+
+/** the painted diffuse of a Poly Haven scanned model, without its (heavy) mesh */
+export const scanTexture = async (id: string, pal: string[]) => {
+  const t = paintImage(await loadImg(staticFile(`kahfi01/models/${id}/textures/${id}_diff_1k.jpg`)), pal, 512, 1);
+  return t;
+};

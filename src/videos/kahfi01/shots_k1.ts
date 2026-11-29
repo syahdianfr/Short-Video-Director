@@ -171,7 +171,8 @@ const DEFS: Omit<ShotDef, "id">[] = [
   // 11 · 56.0-58.53 "Empat ayat ini ringkasan seluruh kisahnya."  dawn: the camera cranes up and away from the cliff
   { a: 1680, b: 1756, place: "range", grade: "golden", shadowAt: [0, 20, -30], shadowR: 140,
     cam: rig([{ f: 1680, pos: [8, 5, 24], look: [0, 4, 0], fov: 42 }, { f: 1756, pos: [34, 52, 128], look: [0, 30, -40], fov: 44, curve: ease.cubicInOut, via: [22, 18, 70] }], { chase: 6, hand: 0.03, seed: 11 }),
-    dof: () => still(0), env: () => dawn({ sunEl: 5, growth: 1 }) },
+    // a soft terminator: the grazing dawn sun on the lumpy cliff broke into purple and orange camouflage patches
+    dof: () => still(0), env: () => dawn({ sunEl: 5, growth: 1, light: { ...DAWN_K, term: 0.45, shade: [0.64, 0.52, 0.48] } }) },
   // 12 · 58.53-66.67 "Nabi Muhammad ﷺ bersabda, 'Siapa yang menghafal ... dari Dajjal.'"  nobody on screen: the camera
   // keeps rising and turns to the sunrise over the eastern ridge; the name appears only as calligraphy (overlay)
   { a: 1756, b: 2000, place: "range", grade: "golden", xf: 10, shadowAt: [0, 20, -30], shadowR: 160,

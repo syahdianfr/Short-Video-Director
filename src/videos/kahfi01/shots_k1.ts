@@ -69,6 +69,9 @@ const blendDir = (az1: number, el1: number, az2: number, el2: number, u: number)
 /** the moon over the north-east: it lights the north-facing cliff (QS 18:17 is about the sun, which never does) */
 const MOON = { az: 28, el: 36 };
 const NIGHT_SAT = 0.28;
+/** the years time-lapse (shot 10): a dimmer moon and a brighter open shade by day */
+const NIGHT_TL = { ...NIGHT_K, lit: [1.0, 1.15, 1.6] as [number, number, number], shade: [0.3, 0.34, 0.5] as [number, number, number] };
+const DAY_TL = { ...DAY_K, shade: [0.8, 0.7, 0.64] as [number, number, number], lift: [0.08, 0.07, 0.07] as [number, number, number] };
 // sky / light helpers
 const night = (o: Partial<Env> = {}): Env => ({ light: NIGHT_K, skyA: "night", sunAz: MOON.az, sunEl: MOON.el, moonAz: MOON.az, moonEl: MOON.el, moon: 1, stars: 1, mist: 0.35, sat: NIGHT_SAT, ...o });
 const dusk = (o: Partial<Env> = {}): Env => ({ light: DUSK_K, skyA: "dusk", sunAz: 262, sunEl: 7, stars: 0, mist: 0.15, ...o });
@@ -151,16 +154,18 @@ const DEFS: Omit<ShotDef, "id">[] = [
       sunAz: lAz, sunEl: lEl, moonAz: MOON.az, moonEl: MOON.el, moon: sm((u - 0.6) / 0.3), stars: sm((u - 0.55) / 0.35), mist: 0.3 * k }; } },
   // 10 · 48.0-56.0 "Kemudian Kami bangunkan mereka ... berapa lamanya mereka tinggal."  years pass outside the mouth:
   // days and nights race, plants grow over the rock, seasons turn; it settles on a quiet dawn
-  { a: 1440, b: 1680, place: "range", grade: "golden", xf: 10, shadowAt: [0, 2, 2], shadowR: 22,
+  { a: 1440, b: 1680, place: "range", grade: "golden", xf: 10, shadowAt: [0, 2, 8], shadowR: 46,
     cam: rig([{ f: 1435, pos: [5.5, 2.6, 17], look: [0, 1.6, 0], fov: 40 }, { f: 1680, pos: [1.7, 1.6, 6.8], look: [0, 1.35, 0], fov: 38, curve: ease.smoother, via: [4.6, 1.9, 10] }], { chase: 7, hand: 0.02, seed: 10 }),
     dof: () => ({ cInf: 4, focus: [0, 1.3, 0] }),
     env: (f, u) => {
       const cyc = clamp01(u / 0.82) * 3.0, ph = cyc % 1, settle = sm((u - 0.8) / 0.18);
-      const el = 58 * Math.sin(2 * Math.PI * ph - 0.25), az = 100 + 160 * ph, day = sm(el / 14 + 0.45);
-      const L = mixPreset(mixPreset(NIGHT_K, DAY_K, day), DAWN_K, settle);
+      // day and night over ~9 frames each way (2 frames flickered), and the time-lapse's own presets: a north face in open
+      // shade by day must stay brighter than the same face under the moon
+      const el = 58 * Math.sin(2 * Math.PI * ph - 0.25), az = 100 + 160 * ph, day = sm(el / 48 + 0.5);
+      const L = mixPreset(mixPreset(NIGHT_TL, DAY_TL, day), DAWN_K, settle);
       const [a1, e1] = blendDir(az, Math.max(3, el), MOON.az, MOON.el, 1 - day), [lAz, lEl] = blendDir(a1, e1, 86, 6, settle);
       return { light: L, skyA: day > 0.5 ? "day" : "night", skyB: settle > 0 ? "sunrise" : day > 0.5 ? "night" : "day", skyU: settle > 0 ? settle : day > 0.5 ? 1 - day : day,
-        sunAz: lAz, sunEl: lEl, sat: lerp(lerp(NIGHT_SAT, 1.04, day), 1.04, settle), stars: (1 - day) * (1 - settle), moonAz: MOON.az, moonEl: MOON.el, moon: (1 - day) * (1 - settle) * 0.8,
+        sunAz: lAz, sunEl: lEl, sat: lerp(lerp(0.22, 1.04, day), 1.04, settle), stars: (1 - day) * (1 - settle), moonAz: MOON.az, moonEl: MOON.el, moon: (1 - day) * (1 - settle) * 0.8,
         growth: 0.15 + 0.85 * sm(u / 0.75), season: 0.5 - 0.5 * Math.cos(2 * Math.PI * cyc * 0.66), mist: 0.4 * settle };
     } },
   // 11 · 56.0-58.53 "Empat ayat ini ringkasan seluruh kisahnya."  dawn: the camera cranes up and away from the cliff

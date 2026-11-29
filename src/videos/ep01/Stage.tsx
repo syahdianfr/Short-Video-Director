@@ -11,6 +11,7 @@ import { BlendFunction, BloomEffect, EffectComposer, EffectPass, RenderPass, Ton
 import { InkPass, noInkFallback } from "./ink";
 import { LensBlur, GrainEffect } from "./lensblur";
 import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "./grade";
+import { CameraMotionBlur } from "./motionblur";
 
 /** what a world must offer to be hosted here */
 export interface HostedWorld {
@@ -21,10 +22,12 @@ export interface HostedWorld {
   dof(f: number, shot?: number): { cInf: number; focus?: THREE.Vector3 };
   /** colour grade family for frame f */
   grade(f: number, shot?: number): "day" | "golden";
+  /** optional: pose only the camera at a fractional frame (pure). With it, the host adds shutter motion blur. */
+  poseCam?(f: number, cam: THREE.PerspectiveCamera, shot?: number): void;
 }
 
-type PostToggles = { ink: boolean; lens: boolean; pre: boolean; bloom: boolean; grade: boolean; grain: boolean };
-const toggles = (): PostToggles => ({ ink: true, lens: true, pre: true, bloom: true, grade: true, grain: false, ...((getInputProps() as { post?: Partial<PostToggles> }).post ?? {}) });
+type PostToggles = { ink: boolean; lens: boolean; pre: boolean; bloom: boolean; grade: boolean; grain: boolean; mblur: boolean };
+const toggles = (): PostToggles => ({ ink: true, lens: true, pre: true, bloom: true, grade: true, grain: false, mblur: true, ...((getInputProps() as { post?: Partial<PostToggles> }).post ?? {}) });
 
 /** bloom whose MIP chain always starts at 540x960-relative size (see the bridge notes) */
 const makeBloom = () => {
@@ -40,7 +43,8 @@ class Host {
   scene = new THREE.Scene();
   cam = new THREE.PerspectiveCamera(40, 1080 / 1920, 0.2, 1500);
   composer: EffectComposer;
-  lens: LensBlur; grade: GradeEffect; grain: GrainEffect; ink: InkPass;
+  lens: LensBlur; grade: GradeEffect; grain: GrainEffect; ink: InkPass; mblur: CameraMotionBlur | null = null;
+  private shut = new THREE.PerspectiveCamera(); private vp0 = new THREE.Matrix4(); private vp1 = new THREE.Matrix4();
   private fwd = new THREE.Vector3(); private fpt = new THREE.Vector3();
   constructor(public canvas: HTMLCanvasElement, w: number, h: number, public world: HostedWorld) {
     const on = toggles();
@@ -60,6 +64,7 @@ class Host {
     this.composer = new EffectComposer(this.renderer, { multisampling: ms, frameBufferType: THREE.HalfFloatType });
     this.composer.addPass(new RenderPass(this.scene, this.cam));
     if (on.ink) this.composer.addPass(this.ink);
+    if (on.mblur && world.poseCam) { this.mblur = new CameraMotionBlur(); this.composer.addPass(new EffectPass(this.cam, this.mblur)); }
     if (on.lens && on.pre) this.composer.addPass(new EffectPass(this.cam, this.lens.pre));
     if (on.lens) this.composer.addPass(new EffectPass(this.cam, this.lens.main));
     const tail = [on.bloom ? makeBloom() : null, new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }), on.grade ? this.grade : null, on.grain ? this.grain : null]
@@ -76,6 +81,16 @@ class Host {
     this.lens.focus = Math.max(0.3, this.fpt.sub(this.cam.position).dot(this.fwd));
     this.lens.cInf = d.cInf;
     gradeFor(this.grade, this.world.grade(f, shot));
+    if (this.mblur && this.world.poseCam) {
+      // 180 deg shutter: open a quarter frame before, close a quarter frame after
+      const vp = (t: number, out: THREE.Matrix4) => {
+        this.shut.copy(this.cam); this.world.poseCam!(t, this.shut, shot);
+        this.shut.updateMatrixWorld(); this.shut.updateProjectionMatrix();
+        return out.multiplyMatrices(this.shut.projectionMatrix, this.shut.matrixWorldInverse);
+      };
+      vp(f - 0.25, this.vp0); vp(f + 0.25, this.vp1);
+      this.mblur.set(true, this.cam.projectionMatrixInverse, this.cam.matrixWorld, this.vp0, this.vp1);
+    }
     this.grain.seed = f;
     this.composer.render();
   }

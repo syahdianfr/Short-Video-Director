@@ -1,0 +1,284 @@
+// Ashabul Kahfi part 1 world: a rock massif with a cave mouth (QS 18:9-12), a misty town gate, and a small mosque at
+// night for the lesson. One three.js world posed per frame from the shot list in shots_k1.ts.
+// Adab (SKILL.md + SCRIPT.md): no prophet, companion or angel is depicted. The young men are seen only from behind or
+// as dark seated shapes, never readable as a count. When the Prophet ﷺ is named, the frame holds sky and mountains and
+// his name appears only as Arabic calligraphy (Kahfi01.tsx / HyperFrames). The dawn light in the cave is plain sunlight
+// through the mouth (the sun's own shadow map), never a glow standing for anyone.
+// Look sources: Poly Haven (CC0) textures, HDRI sky colours and scanned rocks; the ep01 small mosque and street lamp.
+import * as THREE from "three";
+import { TONE, CHAR, twoTone, untone } from "../ep01/shade";
+import { NOINK } from "../ep01/ink";
+import { Pool, Actor } from "../ep01/cast";
+import type { Pen } from "../ep01/toon";
+import { smallMosque, streetLamp, add, rnd, tileUV } from "../ep01/props";
+import { drawYouthDown } from "../ep01/people";
+import type { HostedWorld } from "../ep01/Stage";
+import { applyCam, V3 } from "./camrig";
+import { painted, skyFromHDR, scanned } from "./assets_k1";
+import { WOOLS, drawBack, drawSeated } from "./people_k1";
+import { terrainGeo, cliffGeo, mouthPatchGeo, caveGeo, shadeByCave, groundY, pathAt, fbm, CAVE_DEPTH } from "./terrain_k1";
+import { shotAt, shotById, ShotDef, SkyId, FPS } from "./shots_k1";
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
+const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
+
+type Assets = {
+  cliff: THREE.Texture; cave: THREE.Texture; trail: THREE.Texture; ground: THREE.Texture; wall: THREE.Texture; far: THREE.Texture;
+  paving: THREE.Texture; boulders: THREE.Object3D[]; face: THREE.Object3D | null; branches: THREE.Object3D | null; sky: Record<SkyId, string[]>;
+};
+
+const dirOf = (az: number, el: number) => {
+  const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+  return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+};
+const discTex = (moon: boolean) => {
+  const S = 256, cv = document.createElement("canvas"); cv.width = cv.height = S; const g = cv.getContext("2d")!;
+  const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  if (moon) { gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.36, "rgba(255,255,255,1)"); gr.addColorStop(0.4, "rgba(255,255,255,0.25)"); gr.addColorStop(1, "rgba(255,255,255,0)"); }
+  else { gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.18, "rgba(255,255,255,1)"); gr.addColorStop(0.3, "rgba(255,255,255,0.3)"); gr.addColorStop(1, "rgba(255,255,255,0)"); }
+  g.fillStyle = gr; g.fillRect(0, 0, S, S);
+  if (moon) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(150,160,190,0.35)";
+    for (const [x, y, r] of [[0.44, 0.42, 0.06], [0.56, 0.55, 0.05], [0.5, 0.36, 0.035], [0.4, 0.58, 0.04]]) { g.beginPath(); g.arc(x * S, y * S, r * S, 0, 7); g.fill(); } }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
+
+class K1World {
+  root = new THREE.Group();
+  private range = new THREE.Group(); private gate = new THREE.Group(); private town = new THREE.Group(); private growth = new THREE.Group();
+  private sun = new THREE.DirectionalLight("#fff1d8", 3);
+  private hemi = new THREE.HemisphereLight("#cfe6ff", "#8a6a50", 0.5);
+  private skyMat: THREE.ShaderMaterial; private sky: THREE.Mesh; private stars: THREE.Points; private moon: THREE.Mesh; private sunDisc: THREE.Mesh;
+  private fog = new THREE.Fog("#e2d6c2", 60, 900);
+  private pool = new Pool(); private actors: Actor[] = [];
+  private grow: { o: THREE.Object3D; k: number; s: number }[] = [];
+  private leaves: THREE.MeshLambertMaterial[] = [];
+  private mist: THREE.Mesh[] = [];
+  private dust: THREE.Points;
+  private town$: { mosque?: ReturnType<typeof smallMosque>; lamps?: ReturnType<typeof streetLamp>[] } = {};
+
+  constructor(private A: Assets) {
+    const R = this.root;
+    this.skyMat = new THREE.ShaderMaterial({
+      uniforms: { c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() }, c3: { value: new THREE.Color() }, c4: { value: new THREE.Color() }, e: { value: new THREE.Vector4() } },
+      vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform vec3 c0, c1, c2, c3, c4; uniform vec4 e; varying vec3 vP;
+        void main(){ float el = asin(clamp(normalize(vP).y, -1.0, 1.0));
+          vec3 c = mix(c0, c1, smoothstep(0.0, e.x, el)); c = mix(c, c2, smoothstep(e.x, e.y, el));
+          c = mix(c, c3, smoothstep(e.y, e.z, el)); c = mix(c, c4, smoothstep(e.z, e.w, el)); gl_FragColor = vec4(c, 1.0); }`,
+      side: THREE.BackSide, depthWrite: false, fog: false,
+    });
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 48, 24), this.skyMat);
+    this.sky.renderOrder = -2; this.sky.frustumCulled = false; this.sky.layers.set(NOINK);
+    // stars: fixed pattern on the sky dome (they follow the camera with the dome)
+    const N = 2600, sp = new Float32Array(N * 3), sc = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const u = rnd(i + 1), v = rnd(i + 900), th = 2 * Math.PI * u, y = 0.02 + 0.98 * Math.sqrt(v), r = Math.sqrt(1 - y * y);
+      sp.set([Math.cos(th) * r * 4600, y * 4600, Math.sin(th) * r * 4600], i * 3);
+      const b = 0.35 + 0.65 * rnd(i + 77) ** 3, warm = rnd(i + 55);
+      sc.set([b * (0.85 + 0.15 * warm), b * 0.92, b * (1.05 - 0.15 * warm)], i * 3);
+    }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3)); sg.setAttribute("color", new THREE.BufferAttribute(sc, 3));
+    this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false }));
+    this.stars.renderOrder = -1; this.stars.frustumCulled = false; this.stars.layers.set(NOINK);
+    const disc = (moon: boolean, size: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: discTex(moon), transparent: true, depthWrite: false, fog: false })); m.renderOrder = -1; m.frustumCulled = false; m.layers.set(NOINK); return m; };
+    this.moon = disc(true, 260); this.sunDisc = disc(false, 420);
+    this.sun.castShadow = true; this.sun.shadow.mapSize.set(4096, 4096);
+    R.add(this.sky, this.stars, this.moon, this.sunDisc, this.sun, this.sun.target, this.hemi, this.range, this.gate, this.town);
+    this.buildRange(); this.buildGate(); this.buildTown();
+    // dust motes in the cave air
+    const n = 700, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) pos.set([-3 + 6 * rnd(i + 1), 0.2 + 3.2 * rnd(i + 7), -10 + 11 * rnd(i + 13)], i * 3);
+    const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const dot = document.createElement("canvas"); dot.width = dot.height = 32; { const g = dot.getContext("2d")!; const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
+    this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: "#ffe9c8", map: new THREE.CanvasTexture(dot), size: 0.025, transparent: true, opacity: 0.0, depthWrite: false }));
+    this.dust.layers.set(NOINK); this.range.add(this.dust);
+  }
+
+  // ---------------- places ----------------
+  private buildRange() {
+    const G = this.range, A = this.A, lam = (o: THREE.MeshLambertMaterialParameters) => twoTone(new THREE.MeshLambertMaterial(o));
+    const near = terrainGeo(200, 250, true); tileUV(near, 200 / 18, 200 / 18);
+    add(G, near, lam({ map: A.ground }));
+    const far = terrainGeo(7000, 280, false); tileUV(far, 7000 / 140, 7000 / 140);
+    add(G, far, lam({ map: A.far }), false);
+    const cliffM = lam({ map: A.cliff }); add(G, cliffGeo(), cliffM); add(G, mouthPatchGeo(), cliffM);
+    // the inside of the rock: albedo darkened with depth (caveAO) and almost no shade lift, so it reads as a dark cave
+    const caveM = (o: THREE.MeshLambertMaterialParameters) => twoTone(new THREE.MeshLambertMaterial(o), 0.4);
+    const cave = add(G, caveGeo(), caveM({ map: A.cave, side: THREE.DoubleSide, vertexColors: true }));
+    cave.receiveShadow = true;
+    const floor = new THREE.PlaneGeometry(9, CAVE_DEPTH + 0.3, 6, 40); floor.rotateX(-Math.PI / 2); floor.translate(0, 0.012, -CAVE_DEPTH / 2 + 0.05); tileUV(floor, 3, 4.5);
+    add(G, shadeByCave(floor), caveM({ map: A.trail, color: "#9a8f86", vertexColors: true }), false);
+    // the path: a ribbon of trail texture on the ground
+    const segN = 160, pp: number[] = [], pu: number[] = [], pi: number[] = [];
+    for (let i = 0; i <= segN; i++) {
+      const u = i / segN, a = pathAt(u), b = pathAt(Math.min(1, u + 0.004)), d = new THREE.Vector3().subVectors(b, a).setY(0).normalize();
+      const s = new THREE.Vector3(-d.z, 0, d.x), w = 0.9 + 0.25 * Math.sin(u * 23);
+      for (const k of [-1, 1]) { const x = a.x + s.x * w * k, z = a.z + s.z * w * k; pp.push(x, groundY(x, z) + 0.04, z); pu.push(k * 0.5 + 0.5, u * 30); }
+      if (i < segN) { const o = i * 2; pi.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
+    }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pp, 3)); pg.setAttribute("uv", new THREE.Float32BufferAttribute(pu, 2)); pg.setIndex(pi); pg.computeVertexNormals();
+    const pm = lam({ map: A.trail, polygonOffset: true, polygonOffsetFactor: -2 }); add(G, pg, pm, false);
+    // scanned boulders along the path (they also hide part of the group: the count is never readable)
+    const spots: [number, number, number, number, number][] = [[3.6, 27.5, 2.6, 0.4, 0], [8.6, 33, 3.4, 2.1, 1], [-2.4, 18.5, 2.2, 1.2, 0], [5.4, 16.2, 1.6, 3.0, 1], [-4.2, 6.5, 2.8, 0.7, 0], [3.8, 4.4, 1.9, 2.4, 1]];
+    for (const [x, z, h, yaw, k] of spots) { const src = A.boulders[k % A.boulders.length]; if (!src) continue; const b = src.clone(); b.scale.multiplyScalar(h / 2.6); b.position.set(x, groundY(x, z) - 0.2, z); b.rotation.y = yaw; G.add(b); }
+    if (A.face) for (const [x, z, s, yaw] of [[-16, -1.5, 9, 0.2], [17, -1.2, 8, -0.3]] as [number, number, number, number][]) { const f = A.face.clone(); f.scale.multiplyScalar(s / 4); f.position.set(x, groundY(x, z + 4) - 1, z); f.rotation.y = yaw; G.add(f); }
+    // growth around the mouth (time-lapse): dry branches + leaf clusters that swell over the years
+    G.add(this.growth);
+    for (let i = 0; i < 14; i++) {
+      const side = i % 2 ? 1 : -1, x = side * (1.5 + 1.6 * rnd(i + 3)), y = 0.1 + 2.6 * rnd(i + 9) * (rnd(i + 2) < 0.4 ? 1 : 0.35), z = 0.25 + 0.3 * rnd(i + 5);
+      // (the scanned dry branches read as pale bones in this look and crossed the mouth: left out)
+      const lm = twoTone(new THREE.MeshLambertMaterial({ color: "#5f7d3a" })); this.leaves.push(lm);
+      const cl = new THREE.Group();
+      for (let j = 0; j < 6; j++) { const lg = new THREE.IcosahedronGeometry(0.22 + 0.16 * rnd(i * 7 + j), 0); lg.translate(0.35 * (rnd(i * 5 + j) - 0.5), 0.3 * rnd(i * 3 + j), 0.25 * rnd(i * 11 + j)); const m = new THREE.Mesh(lg, lm); m.castShadow = true; cl.add(m); }
+      cl.position.set(x, y, z); this.growth.add(cl); this.grow.push({ o: cl, k: 0.15 + 0.6 * rnd(i + 60), s: 1 });
+    }
+    // low mist cards in the valley (night / dawn)
+    const mt = (() => { const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64; const g = cv.getContext("2d")!; const gr = g.createRadialGradient(128, 32, 4, 128, 32, 128); gr.addColorStop(0, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 256, 64); return new THREE.CanvasTexture(cv); })();
+    for (let i = 0; i < 10; i++) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(260, 46), new THREE.MeshBasicMaterial({ map: mt, transparent: true, depthWrite: false, opacity: 0.0, color: "#cfd6e6" }));
+      const x = -200 + 400 * rnd(i + 3), z = 90 + 240 * rnd(i + 8); m.position.set(x, groundY(x, z) + 8 + 6 * rnd(i), z); m.layers.set(NOINK); m.renderOrder = 4;
+      this.mist.push(m); G.add(m);
+    }
+  }
+  private buildGate() {
+    const G = this.gate, A = this.A, lam = (o: THREE.MeshLambertMaterialParameters) => twoTone(new THREE.MeshLambertMaterial(o));
+    const gg = new THREE.PlaneGeometry(400, 400, 60, 60); gg.rotateX(-Math.PI / 2);
+    const p = gg.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) p.setY(i, 0.25 * (fbm(p.getX(i) * 0.2, p.getZ(i) * 0.2) - 0.5) - 0.02);
+    gg.computeVertexNormals(); tileUV(gg, 400 / 14, 400 / 14); add(G, gg, lam({ map: A.ground }), false);
+    const stone = lam({ map: A.wall });
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); tileUV(g, w / 3, h / 3); add(G, g, stone); };
+    // a plain town wall with a lintel gate and two square towers: no columns, no period-specific ornament
+    const Z = -30, WH = 7, GW = 3.6, GH = 5.2;
+    box(40, WH, 2.4, -20 - GW / 2, 0, Z); box(40, WH, 2.4, 20 + GW / 2, 0, Z);
+    box(GW + 0.4, WH - GH, 2.6, 0, GH, Z); box(GW + 1.6, 0.6, 2.8, 0, GH - 0.3, Z + 0.1);
+    for (const x of [-GW / 2 - 2.6, GW / 2 + 2.6]) { box(4.6, WH + 3.2, 4.6, x, 0, Z + 0.6); box(5.0, 0.5, 5.0, x, WH + 3.2, Z + 0.6); }
+    const door = new THREE.PlaneGeometry(GW, GH); door.translate(0, GH / 2, Z - 0.6); add(G, door, lam({ color: "#3a2a1e" }), false);
+    for (let i = 0; i < 6; i++) { const pl = new THREE.BoxGeometry(0.06, GH - 0.2, 0.08); pl.translate(-GW / 2 + 0.3 + i * 0.6, GH / 2, Z - 0.55); add(G, pl, lam({ color: "#241a12" }), false); }
+    // crenellated tops on the walls and towers
+    for (let x = -40; x <= 40; x += 2.2) if (Math.abs(x) > GW / 2 + 5) box(1.1, 0.9, 2.4, x, WH, Z);
+    for (const tx of [-GW / 2 - 2.6, GW / 2 + 2.6]) for (const [dx, dz] of [[-1.8, 1.8], [0, 1.8], [1.8, 1.8], [-1.8, -1.8], [1.8, -1.8]]) box(1.0, 0.9, 1.0, tx + dx, WH + 3.7, Z + 0.6 + dz);
+    for (let i = 0; i < 9; i++) { const w = 5 + 4 * rnd(i + 2), h = 4 + 5 * rnd(i + 5), x = -26 + 52 * rnd(i + 9); box(w, h, 6, x, 0, Z - 9 - 10 * rnd(i + 4)); }
+  }
+  private buildTown() {
+    const C = this.town, lam = (o: THREE.MeshLambertMaterialParameters) => twoTone(new THREE.MeshLambertMaterial(o));
+    const g = new THREE.PlaneGeometry(600, 600); g.rotateX(-Math.PI / 2); tileUV(g, 600 / 4, 600 / 4); add(C, g, lam({ map: this.A.paving }), false);
+    const sm = smallMosque(); sm.g.position.set(0, 0, -16); C.add(sm.g);
+    for (let i = 0; i < 3; i++) { const sg = new THREE.BoxGeometry(9 - i * 0.6, 0.18, 0.5); sg.translate(0, 0.09 + i * 0.18, -8.6 - i * 0.5); add(C, sg, lam({ color: "#cfc6b8" })); }
+    const lamps = [[-5, -6], [5, -6], [-5, 4]].map(([x, z]) => { const l = streetLamp(); l.g.position.set(x, 0, z); l.g.rotation.y = x < 0 ? 0 : Math.PI; C.add(l.g); return l; });
+    this.town$ = { mosque: sm, lamps };
+  }
+
+  private actor(i: number) { while (this.actors.length <= i) this.actors.push(new Actor(this.root)); return this.actors[i]; }
+
+  /** camera only, at a (fractional) frame: the shutter samples this */
+  poseCam(f: number, cam: THREE.PerspectiveCamera, shotId?: number) {
+    const s = shotId ? shotById(shotId) : shotAt(f);
+    applyCam(cam, s.cam(f));
+  }
+
+  update(f: number, cam: THREE.PerspectiveCamera, scene: THREE.Scene, shotId?: number) {
+    const s: ShotDef = shotId ? shotById(shotId) : shotAt(f), t = f / FPS, u = clamp01((f - s.a) / Math.max(1, s.b - s.a));
+    this.poseCam(f, cam, s.id); cam.layers.enable(NOINK);
+    this.range.visible = s.place === "range"; this.gate.visible = s.place === "gate"; this.town.visible = s.place === "town";
+    const env = s.env(f, u);
+    const L = env.light;
+    // ---- sun / moon / stars ----
+    const sunDir = dirOf(env.sunAz, env.sunEl), focus = new THREE.Vector3(...(s.shadowAt ?? [0, 0, 0]));
+    const Rr = s.shadowR ?? 40;
+    this.sun.position.copy(focus).addScaledVector(sunDir, 400); this.sun.target.position.copy(focus);
+    const sc = this.sun.shadow.camera; sc.left = -Rr; sc.right = Rr; sc.top = Rr; sc.bottom = -Rr; sc.near = 100; sc.far = 900; sc.updateProjectionMatrix();
+    this.sun.shadow.bias = L.bias; this.sun.shadow.normalBias = L.normalBias * (Rr / 12);
+    this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI;
+    this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.hemiI;
+    TONE.uLitCol.value.set(...L.lit); TONE.uShadeCol.value.set(...L.shade); TONE.uShadeLift.value.set(...L.lift);
+    TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(0.02, 0.015, 0); TONE.uSat.value = 1.04;
+    CHAR.uCharTint.value.set(...L.charTint); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad;
+    CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
+    // sky: a blend of two HDRI palettes
+    const pa = this.A.sky[env.skyA], pb = this.A.sky[env.skyB ?? env.skyA], su = this.skyMat.uniforms, tmp = new THREE.Color();
+    for (let i = 0; i < 5; i++) { untone(pa[i], su["c" + i].value); untone(pb[i], tmp); (su["c" + i].value as THREE.Color).lerp(tmp, env.skyU ?? 0); }
+    su.e.value.set(...[3, 8, 16, 40].map((d) => THREE.MathUtils.degToRad(d)) as [number, number, number, number]);
+    for (const o of [this.sky, this.stars]) o.position.copy(cam.position);
+    (this.stars.material as THREE.PointsMaterial).opacity = env.stars;
+    this.stars.visible = env.stars > 0.01;
+    const place = (m: THREE.Mesh, az: number, el: number, k: number, col: THREE.ColorRepresentation, gain: number) => {
+      m.visible = k > 0.01; if (!m.visible) return;
+      m.position.copy(cam.position).addScaledVector(dirOf(az, el), 4300); m.lookAt(cam.position);
+      const mm = m.material as THREE.MeshBasicMaterial; mm.color.set(col).multiplyScalar(gain); mm.opacity = k;
+    };
+    place(this.moon, env.moonAz ?? 0, env.moonEl ?? -10, env.moon ?? 0, "#e8ecff", 1.6);
+    place(this.sunDisc, env.sunAz, env.sunEl, env.sunDisc ?? 0, L.sunCol, 2.0);
+    untone(env.fogCol ?? L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar;
+    scene.fog = this.fog; scene.background = null;
+    // ---- valley mist ----
+    for (const m of this.mist) { (m.material as THREE.MeshBasicMaterial).opacity = env.mist ?? 0; m.visible = (env.mist ?? 0) > 0.01; m.lookAt(cam.position.x, m.position.y, cam.position.z); }
+    // ---- growth around the mouth ----
+    const gk = env.growth ?? 0.15, season = env.season ?? 0;
+    for (const gr of this.grow) { const v = Math.max(0.001, smooth((gk - gr.k) / 0.35)); gr.o.scale.setScalar(gr.s * v); gr.o.visible = v > 0.002; }
+    for (const lm of this.leaves) lm.color.set("#5f7d3a").lerp(new THREE.Color("#a88a4a"), season);
+    // ---- cave air ----
+    const dm = this.dust.material as THREE.PointsMaterial; dm.opacity = env.dust ?? 0; this.dust.visible = (env.dust ?? 0) > 0.01; this.dust.rotation.y = t * 0.01;
+    // ---- town at night ----
+    if (this.town$.mosque) { const nk = s.place === "town" ? 1 : 0; this.town$.mosque.win.emissiveIntensity = nk * 1.6; this.town$.mosque.lamp.intensity = nk * 30; }
+    for (const l of this.town$.lamps ?? []) { l.bulb.visible = s.place === "town"; (l.bulb.material as THREE.MeshBasicMaterial).color.setScalar(3); }
+    // ---- people (2.5D cards) ----
+    type P = { key: string; draw: (p: Pen) => void; x: number; y: number; z: number; sc: number; res?: number; yaw?: number };
+    const people: P[] = [];
+    if (s.group) {
+      const G = s.group(f);
+      G.forEach((m, i) => {
+        const pt = pathAt(m.u), ph = Math.floor(((t * 1.6 + i * 0.37) % 1) * 8) / 8;
+        const nx = pathAt(Math.min(1, m.u + 0.01)), yaw = Math.atan2(nx.x - pt.x, nx.z - pt.z) + Math.PI;
+        const wv = WOOLS[i % WOOLS.length];
+        const rs = (Math.sin(THREE.MathUtils.degToRad(env.sunAz) - Math.atan2(cam.position.x - pt.x, cam.position.z - pt.z)) > 0 ? 1 : -1) as 1 | -1;
+        people.push({ key: `back_${i}_${m.walk ? ph : "s"}_${rs}`, draw: drawBack(wv, 40 + i * 7, m.walk ? ph : 0, m.walk ? 1 : 0, rs), x: pt.x + m.dx, y: pt.y, z: pt.z, sc: 0.8 + 0.04 * (i % 3), res: 1.5, yaw });
+      });
+    }
+    if (s.seated) for (const [x, z, sd, lean] of s.seated as [number, number, number, number][]) people.push({ key: `seat_${sd}_${lean}`, draw: drawSeated(sd, lean), x, y: 0, z, sc: 0.85, res: 1 });
+    if (s.youth) people.push({ key: "youth_down", draw: drawYouthDown, x: 0, y: 0, z: -4, sc: 0.8, res: 2 });
+    let ai = 0;
+    for (const pp of people) {
+      const a = this.actor(ai++), r = pp.res ?? 1;
+      a.r = this.pool.req(pp.key, Math.round(600 * r), Math.round(1000 * r), r, pp.draw);
+      a.mesh.visible = true; a.mesh.position.set(pp.x, pp.y, pp.z);
+      // backs face away from the camera's side of the path, so the card is turned to the lens but stays a back
+      a.mesh.rotation.set(0, Math.atan2(cam.position.x - pp.x, cam.position.z - pp.z), 0);
+      a.mesh.scale.setScalar(pp.sc); a.mesh.castShadow = L.actorShadow;
+    }
+    for (let i = ai; i < this.actors.length; i++) this.actors[i].mesh.visible = false;
+    this.pool.flush();
+    for (let i = 0; i < ai; i++) this.actors[i].bind();
+    return new THREE.Vector3(...s.cam(f).look);
+  }
+}
+
+export const makeK1 = async (): Promise<HostedWorld> => {
+  const K = "kahfi01", E = "ep01";
+  const [cliff, cave, trail, ground, wall, far, paving, b2, b5, face, branches, ...skies] = await Promise.all([
+    painted(K, "cliff_side", ["#8a6a52", "#987659", "#a68262", "#b38e6c"], 512, 4),
+    painted(K, "rock_face_03", ["#2a221e", "#3a2f28", "#4a3c32", "#5a4a3d"], 512, 2),
+    painted(K, "rocky_trail", ["#8a7058", "#9c8064", "#ad9070", "#bea07c"], 512, 1),
+    painted(K, "dry_riverbed_rock", ["#8a6d58", "#94765f", "#9e7f66", "#a8886d"], 512, 5),
+    painted(K, "stone_wall", ["#7d6a56", "#927c64", "#a68e72", "#b8a080"], 512, 1),
+    painted(K, "dry_riverbed_rock", ["#8a6d58", "#94765f", "#9e7f66"], 256, 8),
+    painted(E, "sandstone_blocks_05", ["#a9a296", "#bab3a7", "#c9c2b6", "#d6d0c4"], 512, 1),
+    scanned("namaqualand_boulder_02", ["#6e5646", "#86695a", "#9c7e6a", "#b29478"], 2.6).catch(() => null),
+    scanned("namaqualand_boulder_05", ["#6a5446", "#806656", "#977a66", "#ad8f78"], 2.6).catch(() => null),
+    scanned("rock_face_01", ["#6e5442", "#84664f", "#9a785c", "#b08a6a"], 4).catch(() => null),
+    scanned("dry_branches_medium_01", ["#3e3024", "#54412f", "#6a533c"], 1.2).catch(() => null),
+    skyFromHDR(E, "goegap"), skyFromHDR(E, "klippad_sunrise_2", 0.6), skyFromHDR(E, "qwantani_dusk_2_puresky", 0.62),
+    skyFromHDR(K, "qwantani_night_puresky", 0.2), skyFromHDR(K, "qwantani_moonrise_puresky", 0.4), skyFromHDR(K, "kloppenheim_02_puresky", 0.75),
+  ]);
+  const sky: Record<SkyId, string[]> = { day: skies[0], sunrise: skies[1], dusk: skies[2], night: skies[3], moonrise: skies[4], morning: skies[5],
+    mist: ["#c9ccd0", "#cdd0d4", "#d2d5d9", "#d8dbdf", "#dfe2e6"] };
+  const w = new K1World({ cliff, cave, trail, ground, wall, far, paving, boulders: [b2, b5].filter((x): x is THREE.Group => !!x), face, branches, sky });
+  return {
+    root: w.root,
+    update: (f, cam, scene, shot) => w.update(f, cam, scene, shot),
+    poseCam: (f, cam, shot) => w.poseCam(f, cam, shot),
+    dof: (f, shot) => { const s = shot ? shotById(shot) : shotAt(f); const d = s.dof(f); return { cInf: d.cInf, focus: d.focus ? new THREE.Vector3(...d.focus) : undefined }; },
+    grade: (f, shot) => (shot ? shotById(shot) : shotAt(f)).grade,
+  };
+};
+export type { V3 };

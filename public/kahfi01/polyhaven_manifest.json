@@ -1,0 +1,100 @@
+[
+ {
+  "id": "qwantani_night_puresky",
+  "kind": "hdri",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/qwantani_night_puresky",
+  "license": "CC0"
+ },
+ {
+  "id": "qwantani_moonrise_puresky",
+  "kind": "hdri",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/qwantani_moonrise_puresky",
+  "license": "CC0"
+ },
+ {
+  "id": "kloppenheim_02_puresky",
+  "kind": "hdri",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/kloppenheim_02_puresky",
+  "license": "CC0"
+ },
+ {
+  "id": "cliff_side",
+  "kind": "tex",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/cliff_side",
+  "license": "CC0"
+ },
+ {
+  "id": "rock_face_03",
+  "kind": "tex",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/rock_face_03",
+  "license": "CC0"
+ },
+ {
+  "id": "rocky_trail",
+  "kind": "tex",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/rocky_trail",
+  "license": "CC0"
+ },
+ {
+  "id": "rocks_ground_05",
+  "kind": "tex",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/rocks_ground_05",
+  "license": "CC0"
+ },
+ {
+  "id": "dry_riverbed_rock",
+  "kind": "tex",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/dry_riverbed_rock",
+  "license": "CC0"
+ },
+ {
+  "id": "castle_wall_slates",
+  "kind": "tex",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/castle_wall_slates",
+  "license": "CC0"
+ },
+ {
+  "id": "stone_wall",
+  "kind": "tex",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/stone_wall",
+  "license": "CC0"
+ },
+ {
+  "id": "namaqualand_boulder_02",
+  "kind": "model",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/namaqualand_boulder_02",
+  "license": "CC0"
+ },
+ {
+  "id": "namaqualand_boulder_05",
+  "kind": "model",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/namaqualand_boulder_05",
+  "license": "CC0"
+ },
+ {
+  "id": "rock_face_01",
+  "kind": "model",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/rock_face_01",
+  "license": "CC0"
+ },
+ {
+  "id": "dry_branches_medium_01",
+  "kind": "model",
+  "res": "1k",
+  "source": "https://polyhaven.com/a/dry_branches_medium_01",
+  "license": "CC0"
+ }
+]

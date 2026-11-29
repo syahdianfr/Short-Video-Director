@@ -52,11 +52,11 @@ Visual adalah ilustrasi, bukan klaim. Supaya tidak "mengarang lewat gambar":
 | 5 | Nama, raja, kota tidak disebut | Gerbang kota batu kosong di kabut, makin pudar | Push-in, lalu fokus dilepas (blur) |
 | 6 | Ninggalin kaum, ke gua | Rombongan mendaki menuju mulut gua | Kamera mengikuti dari belakang, naik ke ambang gua |
 | 7 | Doa (18:10) | Dari dalam gua: mulut gua terang, sosok-sosok duduk sebagai bayangan; kartu teks Arab doa 18:10 memudar masuk | Push-in sangat pelan, tanpa guncangan |
-| 8 | "Kami tutup telinga mereka" | Suara angin dan langkah memudar sampai sunyi; debu turun di cahaya | Tarik mundur keluar dari gua |
+| 8 | "Kami tutup telinga mereka" | Mereka tertidur: sosok-sosok berbaring berselimut jubah, punggung ke kamera, makin dalam makin gelap; suara angin dan langkah memudar sampai sunyi | Tarik mundur keluar dari gua |
 | 9 | "Kemudian Kami bangunkan" | Time-lapse: tanaman tumbuh di sekitar mulut gua, siang-malam berganti, berakhir di fajar yang tenang. **Tidak ada cahaya matahari masuk ke gua** (QS 18:17) | Kamera melayang dari luar mendekati mulut gua |
 | 10 | Ringkasan | Pegunungan dari udara | Crane naik |
 | 11 | Nabi ﷺ bersabda | Kaligrafi "مُحَمَّد ﷺ" di langit fajar, tanpa sosok | Drift pelan ke atas |
-| 12 | Ayat kesepuluh | Kartu teks Arab doa 18:10 lagi, ditandai sebagai ayat ke-10 dengan nomor ayat Arab ١٠ | Push-in lambat |
+| 12 | Ayat kesepuluh | Kartu teks Arab doa 18:10 lagi, ditandai sebagai ayat ke-10 dengan nomor ayat Arab ١٠; di belakangnya bagian dalam gua saat fajar, mereka masih tidur, cahaya tidak masuk | Push-in lambat |
 | 13 | Pelajaran | Pemuda masa kini (karakter episode 1) duduk di tangga malam, menunduk | Orbit setengah lingkaran |
 | 14 | Penutup | Kembali ke mulut gua saat fajar | Dolly masuk ke gelap |
 
@@ -65,6 +65,18 @@ Visual adalah ilustrasi, bukan klaim. Supaya tidak "mengarang lewat gambar":
 **Untuk review ustadz:**
 - Pemuda Ashabul Kahfi bukan nabi dan bukan sahabat, tetapi atas keputusan pengguna wajah mereka tidak pernah ditampilkan di seri ini (punggung, siluet, bayangan).
 - Teks ayat ditampilkan sebagai kartu Arab yang benar, memudar pelan, tidak dibacakan suara AI. Pengucapan ayat oleh TTS rawan salah makhraj.
+
+## Revisi setelah QC pratinjau (2026-11-29)
+QC frame 0-1667 dari render pratinjau menemukan kesalahan dari sisi saya. Semua sudah diperbaiki sebelum render 2K:
+- Puncak gunung berbentuk kerucut sehingga mirip piramida. Diganti punggung gunung dengan beberapa puncak.
+- Titik-titik debu di dalam gua terbaca sebagai bintang. Debu dihapus.
+- Segitiga langit bocor dari ujung gua karena tutup belakangnya berlubang. Lubang ditutup.
+- Sosok duduk berbentuk bidak catur. Diganti punggung bersorban dan berjubah, tangan terangkat berdoa; dari belakang hanya siku yang tampak.
+- Rombongan di shot 7 bisa dihitung (3 orang). Sekarang mereka bergerombol, sebagian terpotong frame, dan yang masuk gua memudar ke gelap.
+- Gerbang kota bermahkota benteng mirip kastel Eropa. Diganti dinding polos.
+- Tanaman berbentuk dadu bersegi. Diganti semak gambar tangan.
+- Malam terlihat ungu pekat. Diganti cahaya bulan biru dari timur laut; matahari tetap tidak pernah masuk gua (18:17).
+- Saat "Kami tutup telinga mereka" (18:11) mereka kini digambarkan tidur berbaring, bukan duduk.
 
 ## Keputusan
 1. Suara: TTS open-source generik (dipilih pengguna).

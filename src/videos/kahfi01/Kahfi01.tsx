@@ -1,5 +1,5 @@
 // Ashabul Kahfi part 1: the 3D plate (one or two StageLayers while crossfading) with a short fade at the end.
-// Overlays (the Arabic du'a of 18:10, the name card "مُحَمَّد ﷺ"), the edit finish and the sound are added in the
+// Overlays (the Arabic du'a of 18:10, the name card "محمد ﷺ"), the edit finish and the sound are added in the
 // HyperFrames project hf/kahfi01, which takes this plate as its footage.
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";

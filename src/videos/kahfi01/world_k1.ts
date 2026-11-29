@@ -15,7 +15,7 @@ import { drawYouthDown } from "../ep01/people";
 import type { HostedWorld } from "../ep01/Stage";
 import { applyCam, V3 } from "./camrig";
 import { painted, skyFromHDR, scanTexture } from "./assets_k1";
-import { WOOLS, drawBack, drawSeated, drawLying, drawShrub, LYING_W, LYING_H, LYING_FLOOR } from "./people_k1";
+import { WOOLS, drawBack, drawSeated, drawLying, drawShrub, drawDog, LYING_W, LYING_H, LYING_FLOOR, DOG_W, DOG_H, DOG_FLOOR } from "./people_k1";
 import { SU } from "../ep01/cast";
 import { terrainGeo, cliffGeo, mouthPatchGeo, caveGeo, shadeByCave, groundY, pathAt, fbm, CAVE_DEPTH, cliffZ, caveAO } from "./terrain_k1";
 import { shotAt, shotById, ShotDef, SkyId, FPS } from "./shots_k1";
@@ -24,6 +24,7 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 /** cards inside the cave take the same light falloff as its rock (cards are lit like the outside world otherwise) */
 const inCave = (z: number) => (z > 0.3 ? 1 : Math.max(0.16, Math.min(1, (caveAO(z, 1.4) - 0.1) / 0.9)));
 /** card geometry for a lying figure: LYING_W x LYING_H design units, the floor line at the world origin */
+const DOG_GEO = (() => { const g = new THREE.PlaneGeometry(DOG_W * SU, DOG_H * SU); g.translate(0, (DOG_FLOOR - DOG_H / 2) * SU, 0); return g; })();
 const LYING_GEO = (() => { const g = new THREE.PlaneGeometry(LYING_W * SU, LYING_H * SU); g.translate(0, (LYING_FLOOR - LYING_H / 2) * SU, 0); return g; })();
 const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
@@ -75,6 +76,7 @@ class K1World {
   private pool = new Pool(); private actors: Actor[] = [];
   private grow: { x: number; y: number; z: number; k: number; s: number; seed: number }[] = [];
   private lyers: Actor[] = [];
+  private dog: Actor | null = null;
   private rockCol = new THREE.Color(1, 1, 1);
   private caveTint = new THREE.Color(1, 1, 1); private caveFloor = new THREE.Color(1, 1, 1);
   private mist: THREE.Mesh[] = [];
@@ -295,9 +297,21 @@ class K1World {
       a.mat.color.setScalar(Math.max(0.55, inCave(z)));
     }
     for (let i = li; i < this.lyers.length; i++) this.lyers[i].mesh.visible = false;
+    // their dog at the threshold, forelegs stretched out (QS 18:18), in every shot of the sleep where the mouth shows
+    this.dog ??= new Actor(this.root, DOG_GEO);
+    const dg = s.dog;
+    this.dog.mesh.visible = !!dg;
+    if (dg) {
+      const [x, z, flip] = dg, a = this.dog;
+      a.r = this.pool.req(`dog_${flip}_${sideOf(x, z)}`, DOG_W, DOG_H, 1, drawDog(!!flip, sideOf(x, z)));
+      a.mesh.position.set(x, groundY(x, Math.max(z, 0.05)) - 0.03, z); a.mesh.scale.setScalar(0.56);
+      a.mesh.rotation.set(0, Math.atan2(cam.position.x - x, cam.position.z - z), 0); a.mesh.castShadow = L.actorShadow;
+      a.mat.color.setScalar(inCave(z));
+    }
     this.pool.flush();
     for (let i = 0; i < ai; i++) this.actors[i].bind();
     for (let i = 0; i < li; i++) this.lyers[i].bind();
+    if (dg) this.dog!.bind();
     return new THREE.Vector3(...s.cam(f).look);
   }
 }

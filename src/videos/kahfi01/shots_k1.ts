@@ -27,6 +27,8 @@ export type ShotDef = {
   shadowAt?: V3; shadowR?: number; group?: (f: number) => Member[]; seated?: [number, number, number, number][]; youth?: boolean;
   /** sleepers lying across the cave floor: x, z, seed, flip (1 = head to the right) */
   lying?: [number, number, number, number][];
+  /** their dog at the threshold (QS 18:18): x, z, flip */
+  dog?: [number, number, number];
   /** wide view of the whole range: coarse terrain only (the near box and the cliff read as a patch from ~450 m) */
   wide?: boolean;
 };
@@ -60,6 +62,8 @@ const groupAt = (f: number, f0: number, f1: number, u0: number, u1: number, n = 
 /** seated shapes in the cave (x, z, seed, lean): placed so the frame edges cut some of them, never a countable row */
 const SEATED: [number, number, number, number][] = [[-0.95, -4.4, 3, 0], [1.05, -3.5, 5, 0.05], [-0.15, -2.5, 8, -0.04], [1.9, -5.6, 11, 0]];
 /** the sleepers (x, z, seed, flip): overlapping across the floor, deeper ones in the dark, never a clean row */
+/** the dog lies on the threshold, left of the path the cameras take through the mouth */
+const DOG: [number, number, number] = [-0.7, 0.3, 0];
 const LYING: [number, number, number, number][] = [[-0.6, -4.2, 3, 0], [1.0, -5.0, 5, 1], [-1.3, -5.9, 8, 1], [1.5, -6.7, 11, 0], [-0.2, -7.4, 14, 0]];
 
 /** the direction between two (az, el) directions, along the great circle (light changes never jump) */
@@ -152,13 +156,13 @@ const DEFS: Omit<ShotDef, "id">[] = [
     cam: rig([{ f: 1180, pos: [-1.0, 2.0, -1.8], look: [0.3, 0.25, -5.8], fov: 44 },
       { f: 1300, pos: [0.9, 2.25, 1.9], look: [0, 0.45, -5], fov: 42, curve: ease.sineInOut, via: [0.2, 2.3, -0.2] },
       { f: 1440, pos: [1.1, 2.3, 12.5], look: [0, 1.2, -2], fov: 40, curve: ease.cubicInOut }], { chase: 7, hand: 0.015, seed: 9 }),
-    lying: LYING, dof: (f) => ({ cInf: lerp(7, 3, sm((f - 1260) / 120)), focus: [0, 0.6, -4.5] }),
+    lying: LYING, dog: DOG, dof: (f) => ({ cInf: lerp(7, 3, sm((f - 1260) / 120)), focus: [0, 0.6, -4.5] }),
     env: (f, u) => { const k = sm((u - 0.15) / 0.6), [lAz, lEl] = blendDir(262, 6, MOON.az, MOON.el, k);
       return { light: mixPreset(DUSK_K, NIGHT_K, k), skyA: "dusk", skyB: "night", skyU: k, sat: lerp(1.04, NIGHT_SAT, k),
       sunAz: lAz, sunEl: lEl, moonAz: MOON.az, moonEl: MOON.el, moon: sm((u - 0.6) / 0.3), stars: sm((u - 0.55) / 0.35), mist: 0.3 * k }; } },
   // 10 · 48.0-56.0 "Kemudian Kami bangunkan mereka ... berapa lamanya mereka tinggal."  years pass outside the mouth:
   // days and nights race, plants grow over the rock, seasons turn; it settles on a quiet dawn
-  { a: 1440, b: 1680, place: "range", grade: "golden", xf: 10, shadowAt: [0, 2, 8], shadowR: 46,
+  { a: 1440, b: 1680, place: "range", grade: "golden", xf: 10, shadowAt: [0, 2, 8], shadowR: 46, dog: DOG,
     cam: rig([{ f: 1435, pos: [5.5, 2.6, 17], look: [0, 1.6, 0], fov: 40 }, { f: 1680, pos: [1.7, 1.6, 6.8], look: [0, 1.35, 0], fov: 38, curve: ease.smoother, via: [4.6, 1.9, 10] }], { chase: 7, hand: 0.02, seed: 10 }),
     dof: () => ({ cInf: 4, focus: [0, 1.3, 0] }),
     env: (f, u) => {
@@ -191,7 +195,7 @@ const DEFS: Omit<ShotDef, "id">[] = [
   // the seated shapes again; no sunlight comes in (18:17), only the bright mouth
   { a: 2000, b: 2103, place: "range", grade: "golden", shadowAt: [0, 0, 0], shadowR: 22,
     cam: rig([{ f: 2000, pos: [-0.5, 0.85, -8.2], look: [0.1, 1.4, 1], fov: 44 }, { f: 2103, pos: [-0.2, 0.95, -6.9], look: [0, 1.4, 1], fov: 42, curve: ease.smoother }], { chase: 8, hand: 0.012, seed: 13 }),
-    lying: LYING, dof: () => ({ cInf: 6, focus: [0, 1.0, -1] }), env: () => dawn({ growth: 1 }) },
+    lying: LYING, dog: DOG, dof: () => ({ cInf: 6, focus: [0, 1.0, -1] }), env: () => dawn({ growth: 1 }) },
   // 14 · 70.10-77.27 "Jadi kalau iman kamu lagi kerasa kejepit, tiru mereka. Yang pertama diminta ..."  today: a young
   // man stands with his eyes closed by a small mosque at night; the camera circles him
   { a: 2103, b: 2318, place: "town", grade: "day", xf: 12, shadowAt: [0, 0, -6], shadowR: 24,
@@ -201,7 +205,7 @@ const DEFS: Omit<ShotDef, "id">[] = [
     youth: true, dof: () => ({ cInf: 11, focus: [0, 1.3, -4] }),
     env: () => ({ light: TOWN_NIGHT_K, skyA: "night", sunAz: 210, sunEl: 32, stars: 0.7, moonAz: 210, moonEl: 30, moon: 0.9, sat: 0.62 }) },
   // 15 · 77.27-81.5 "Kenapa mereka sampai harus lari? Itu part dua."  back at the cave at dawn: into the dark mouth
-  { a: 2318, b: TOTAL, place: "range", grade: "golden", shadowAt: [0, 0, 4], shadowR: 24,
+  { a: 2318, b: TOTAL, place: "range", grade: "golden", shadowAt: [0, 0, 4], shadowR: 24, dog: DOG,
     cam: rig([{ f: 2318, pos: [3.2, 2.0, 15], look: [0, 1.4, 0], fov: 40 }, { f: TOTAL, pos: [0.1, 1.3, -0.6], look: [0, 1.15, -8], fov: 40, curve: ease.cubicInOut }], { chase: 7, hand: 0.015, seed: 15 }),
     dof: () => ({ cInf: 4, focus: [0, 1.3, -1] }), env: () => dawn({ growth: 1, mist: 0.4 }) },
 ];

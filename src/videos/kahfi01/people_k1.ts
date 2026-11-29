@@ -177,3 +177,35 @@ export const drawShrub = (seed: number, dry: number) => (p: Pen) => {
   });
 };
 export { INK };
+
+export const DOG_W = 900, DOG_H = 420, DOG_FLOOR = 400;
+/** their dog at the threshold of the cave, forelegs stretched out (QS 18:18: "wa kalbuhum basithun dhira'ayhi
+ *  bil-wasid"), asleep, in profile. No name is given: Qithmir is not in the Qur'an or any sahih hadith. Plain sandy
+ *  desert dog, nothing more invented. Card 900 x 420, floor at y = 400; head to the right unless `flip`. */
+export const drawDog = (flip = false, light: -1 | 1 = 1) => (p: Pen) => {
+  p.ol = OL;
+  const X = (x: number) => (flip ? DOG_W - x : x), pts = (a: P2[]) => a.map(([x, y]) => [X(x), y] as P2);
+  const la = (light > 0) !== flip ? 0 : Math.PI, base = "#c9a46c", dark = shadeOf(base, 0.62), deep = shadeOf(base, 0.48);
+  // the far foreleg, a little behind the near one
+  p.band(pts([[575, 352], [700, 378], [792, 392]]), dark, 30, OL * 0.8, "round");
+  p.ell(X(796), 392, 26, 11, dark, OL);
+  // the tail curled along the ground behind the hindquarters
+  p.line(pts([[112, 330], [62, 362], [92, 392], [170, 398]]), base, 20);
+  // body: hindquarters, back, shoulder, neck and head resting low, muzzle forward
+  // a long muzzle and a drooping ear (a short muzzle with an upright ear read as a cat)
+  const body = smoothPts(pts([[112, 290], [170, 222], [330, 228], [500, 214], [588, 186], [636, 130], [716, 116], [790, 150], [866, 180],
+    [880, 200], [836, 226], [702, 250], [632, 322], [602, 362], [420, 376], [222, 390], [100, 360]]), 5);
+  p.gradFill(body, base, dark, la); p.poly(body, null);
+  // folded hind leg and its paw
+  const thigh = smoothPts(pts([[140, 290], [232, 248], [314, 300], [302, 374], [200, 388], [134, 350]]), 5);
+  p.gradFill(thigh, base, dark, la); p.poly(thigh, null);
+  p.ell(X(306), 392, 40, 13, base, OL);
+  // the near foreleg stretched out along the ground, paw at the end
+  p.band(pts([[590, 340], [720, 372], [826, 386]]), base, 34, OL * 0.8, "round");
+  p.ell(X(832), 388, 28, 12, base, OL);
+  // ear, closed eye, nose
+  const ear = smoothPts(pts([[650, 136], [700, 118], [716, 150], [690, 210], [664, 204]]), 4);
+  p.gradFill(ear, dark, deep, la); p.poly(ear, null);
+  p.stroke(pts([[738, 156], [755, 163], [772, 156]]), 7, deep);
+  p.dot(X(872), 190, 12, INK);
+};

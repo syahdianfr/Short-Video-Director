@@ -78,6 +78,9 @@ QC frame 0-1667 dari render pratinjau menemukan kesalahan dari sisi saya. Semua 
 - Malam terlihat ungu pekat. Diganti cahaya bulan biru dari timur laut; matahari tetap tidak pernah masuk gua (18:17).
 - Saat "Kami tutup telinga mereka" (18:11) mereka kini digambarkan tidur berbaring, bukan duduk.
 
+## Anjing mereka (keputusan pengguna 2026-11-29: "Tambahkan sekarang")
+QS 18:18: "...sedang anjing mereka membentangkan kedua lengannya di depan pintu gua." Di part 1 anjing tampil hanya di shot saat mereka tidur dan ambang gua terlihat (shot 9 akhir, 10, 13, 15): berbaring di ambang, kaki depan terbentang, tidur. Tidak ada narasi tentang anjing di part 1; ayatnya dibacakan di part 3, dan bilangan "yang keempat adalah anjingnya" dst. (18:22) di part 5. Tanpa nama: "Qithmir" tidak ada di Al-Qur'an maupun hadis sahih. Tidak digambarkan berjalan bersama mereka karena Al-Qur'an tidak menyebut kapan anjing itu ikut.
+
 ## Keputusan
 1. Suara: TTS open-source generik (dipilih pengguna).
 2. Wajah pemuda: tidak pernah ditampilkan di seluruh seri (pengguna memilih opsi 2, 2026-11-29). Mereka hanya tampil dari belakang, sebagai siluet, atau dalam bayangan.

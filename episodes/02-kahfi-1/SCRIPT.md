@@ -85,6 +85,7 @@ QS 18:18: "...sedang anjing mereka membentangkan kedua lengannya di depan pintu 
 - Bintik hitam sebaris di atas mulut gua (shot 2, 6, 7, 9, 10, 11, 15): retak satu piksel di sambungan potongan batu mulut gua dengan dinding tebing, gua gelap tembus terlihat. Ditutup lapisan batu tersembunyi di balik sambungan.
 - Garis tegak lurus di tebing tepat di atas mulut gua: tekstur batu tidak menyambung saat diulang. Tekstur dibuat menyambung.
 - Kartu nama "محمد ﷺ" kini muncul pada kata "Muhammad" (59,0 s), penuh saat kamera sudah naik ke langit.
+- Shot 3 (time-lapse lebar): petak pucat bertepi lurus di tanah depan (frame 290–420). Bukan bayangan (diuji tanpa shadow map), tetapi batas gelap-terang dua nada yang jatuh lurus di kubah gunung yang mulus (lebar ~1 km). Pembelokan tanah dan gelombang ±3 m tidak mengubahnya. Perbaikan: arah permukaan mesh lebar dibuat sedikit bergelombang (noise 100–250 m), tinggi dan siluet tetap. Hanya shot 3 yang memakai mesh ini; frame 285–455 dirender ulang.
 
 ## Keputusan
 1. Suara: TTS open-source generik (dipilih pengguna).

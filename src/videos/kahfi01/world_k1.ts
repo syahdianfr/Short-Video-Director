@@ -125,7 +125,7 @@ class K1World {
     this.farSunk = add(G, far, lam({ map: A.ground }), false);
     // wide shots (the time-lapse orbit) see the whole range from ~450 m: there the fine near box and its cliff read as a
     // patterned patch, so they swap to one coarse terrain at true height (no near box, no cliff)
-    const wide = terrainGeo(5200, 300, false, 0); tileUV(wide, 5200 / 18, 5200 / 18);
+    const wide = terrainGeo(5200, 300, false, 0, 1); tileUV(wide, 5200 / 18, 5200 / 18);
     this.farWide = add(G, wide, lam({ map: A.ground }), false); this.farWide.visible = false;
     const cliffM = lam({ map: A.cliff }); add(D, cliffGeo(), cliffM); add(D, mouthPatchGeo(), cliffM); add(D, mouthSkirtGeo(), cliffM, false);
     // the inside of the rock: albedo darkened with depth (caveAO) and almost no shade lift, so it reads as a dark cave

@@ -46,7 +46,7 @@ export const frontY = (x: number, z: number) => {
 export const groundY = (x: number, z: number) => (z >= zc(x) ? frontY(x, z) : z <= zc(x) - BAND ? massifY(x, z) : frontY(x, z));
 
 /** the near terrain (fine) or the far terrain (coarse, sunk under the near box) */
-export const terrainGeo = (size: number, segs: number, near: boolean, NEAR = 100) => {
+export const terrainGeo = (size: number, segs: number, near: boolean, NEAR = 100, TILT = 0) => {
   const g = new THREE.PlaneGeometry(size, size, segs, segs); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position as THREE.BufferAttribute;
   const inBand = new Uint8Array(p.count);
@@ -70,6 +70,19 @@ export const terrainGeo = (size: number, segs: number, near: boolean, NEAR = 100
     g.setIndex(keep);
   }
   g.computeVertexNormals();
+  // TILT (wide terrain only): lean the shading normals by a slow noise (~100-250 m), heights and silhouettes untouched.
+  // The time-lapse orbit passes low over the smooth ~1 km dome of the massif, where the two-tone terminator fell as one
+  // ruler-straight edge across the whole foreground and read as a pale patch pasted on the ground
+  if (TILT) {
+    const nrm = g.attributes.normal as THREE.BufferAttribute, v = new THREE.Vector3();
+    for (let i = 0; i < nrm.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      v.fromBufferAttribute(nrm, i);
+      v.x += TILT * 2 * (fbm(x * 0.0045 + 5, z * 0.0045 + 1, 3) - 0.44) + TILT * (fbm(x * 0.011 + 41, z * 0.011 + 3, 2) - 0.375);
+      v.z += TILT * 2 * (fbm(x * 0.0045 + 71, z * 0.0045 + 13, 3) - 0.44) + TILT * (fbm(x * 0.011 + 9, z * 0.011 + 57, 2) - 0.375);
+      v.normalize(); nrm.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
   return g;
 };
 

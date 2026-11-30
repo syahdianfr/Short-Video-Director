@@ -22,11 +22,13 @@ const sp = (x: number, k: number) => (x > 30 / k ? x : Math.log1p(Math.exp(k * x
 
 export const BAND = 1.6;
 export const zc = (x: number) => -0.0042 * x * x + 0.8 * (fbm(x * 0.05, 3.1) - 0.5) * sm(Math.abs(x) / 8);
-export const massifY = (x: number, z: number) => {
+export const massifY = (x: number, z: number, iso = false) => {
   const back = Math.max(0, zc(x) - z);
   // the cliff top, then a long east-west ridge behind it with several summits and saddles (one smooth ridged term
-  // made a single cone that read as a pyramid), and broken rock on top
-  const crest = 60 + 55 * fbm(x * 0.0042 + 11, 2.7) + 38 * ridged(x * 0.011 + 5, 1.3 + z * 0.002, 3) + 18 * fbm(x * 0.03 + 3, z * 0.01 + 8);
+  // made a single cone that read as a pyramid), and broken rock on top. The two rock terms are stretched north-south,
+  // which reads as gullies on the face from the front; `iso` (the wide time-lapse terrain only) unstretches them: seen
+  // from above, the stretched ones ran across the plateau as ruler-straight light and shade bands
+  const crest = 60 + 55 * fbm(x * 0.0042 + 11, 2.7) + 38 * ridged(x * 0.011 + 5, 1.3 + z * (iso ? 0.009 : 0.002), 3) + 18 * fbm(x * 0.03 + 3, z * (iso ? 0.028 : 0.01) + 8);
   const rise = sm((back - 14) / 120) * (1 - 0.45 * sm((back - 520) / 700));
   return 44 + 20 * fbm(x * 0.018 + 4, z * 0.018) + 9 * sm(back / 8) + crest * rise + 6 * ridged(x * 0.02, z * 0.02, 3) * sm((back - 8) / 30);
 };
@@ -46,13 +48,13 @@ export const frontY = (x: number, z: number) => {
 export const groundY = (x: number, z: number) => (z >= zc(x) ? frontY(x, z) : z <= zc(x) - BAND ? massifY(x, z) : frontY(x, z));
 
 /** the near terrain (fine) or the far terrain (coarse, sunk under the near box) */
-export const terrainGeo = (size: number, segs: number, near: boolean, NEAR = 100, TILT = 0) => {
+export const terrainGeo = (size: number, segs: number, near: boolean, NEAR = 100, TILT = 0, ISO = false) => {
   const g = new THREE.PlaneGeometry(size, size, segs, segs); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position as THREE.BufferAttribute;
   const inBand = new Uint8Array(p.count);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), c = zc(x);
-    let y = z >= c ? frontY(x, z) : z <= c - BAND ? massifY(x, z) : NaN;
+    let y = z >= c ? frontY(x, z) : z <= c - BAND ? massifY(x, z, ISO) : NaN;
     if (Number.isNaN(y)) { inBand[i] = 1; y = frontY(x, c); }
     if (!near && Math.abs(x) < NEAR - 4 && Math.abs(z) < NEAR - 4) y -= 40;
     p.setY(i, y);
@@ -78,8 +80,8 @@ export const terrainGeo = (size: number, segs: number, near: boolean, NEAR = 100
     for (let i = 0; i < nrm.count; i++) {
       const x = p.getX(i), z = p.getZ(i);
       v.fromBufferAttribute(nrm, i);
-      v.x += TILT * 2 * (fbm(x * 0.0045 + 5, z * 0.0045 + 1, 3) - 0.44) + TILT * (fbm(x * 0.011 + 41, z * 0.011 + 3, 2) - 0.375);
-      v.z += TILT * 2 * (fbm(x * 0.0045 + 71, z * 0.0045 + 13, 3) - 0.44) + TILT * (fbm(x * 0.011 + 9, z * 0.011 + 57, 2) - 0.375);
+      v.x += TILT * (2 * (fbm(x * 0.0045 + 5, z * 0.0045 + 1, 3) - 0.44) + 2 * (fbm(x * 0.011 + 41, z * 0.011 + 3, 2) - 0.375) + 1.4 * (fbm(x * 0.023 + 17, z * 0.023 + 29, 2) - 0.375));
+      v.z += TILT * (2 * (fbm(x * 0.0045 + 71, z * 0.0045 + 13, 3) - 0.44) + 2 * (fbm(x * 0.011 + 9, z * 0.011 + 57, 2) - 0.375) + 1.4 * (fbm(x * 0.023 + 63, z * 0.023 + 7, 2) - 0.375));
       v.normalize(); nrm.setXYZ(i, v.x, v.y, v.z);
     }
   }

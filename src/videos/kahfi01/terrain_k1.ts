@@ -117,25 +117,25 @@ export const cliffGeo = (X = 100, segX = 400, segY = 160) => {
   g.setIndex(idx); g.computeVertexNormals();
   return g;
 };
+// the open box's rim walked at 0.25 m: right side up (16 steps), top right to left (24), left side down (16) = ARC_N.
+// Odd steps are midpoints of a cliff edge, taken as the average of its two grid vertices so they lie on that edge.
+const gridP = (x: number, y: number): [number, number, number] => [x, y, cliffZ(x, y)];
+const rimAt = (k: number): [number, number, number] => {
+  const s = k * 0.25, at = (x0: number, y0: number, x1: number, y1: number, t: number) => {
+    const a = gridP(x0, y0), b = gridP(x1, y1);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] as [number, number, number];
+  };
+  const edge = (u: number, P: (v: number) => [number, number]) => {   // u in metres along a straight side
+    const v0 = Math.floor(u / 0.5) * 0.5, t = (u - v0) / 0.5, a = P(v0), b = P(Math.min(v0 + 0.5, 1e9));
+    return t < 1e-6 ? gridP(a[0], a[1]) : at(a[0], a[1], b[0], b[1], t);
+  };
+  if (s <= HOLE.y) return edge(s, (v) => [HOLE.x, v]);
+  if (s <= HOLE.y + 2 * HOLE.x) return edge(s - HOLE.y, (v) => [HOLE.x - v, HOLE.y]);
+  return edge(s - HOLE.y - 2 * HOLE.x, (v) => [-HOLE.x, HOLE.y - v]);
+};
 /** the rock round the mouth: rows from the exact mouth outline out to the open box in the coarse cliff */
 export const mouthPatchGeo = (rowsN = 18) => {
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  // the open box's rim walked at 0.25 m: right side up (16 steps), top right to left (24), left side down (16) = ARC_N.
-  // Odd steps are midpoints of a cliff edge, taken as the average of its two grid vertices so they lie on that edge.
-  const gridP = (x: number, y: number): [number, number, number] => [x, y, cliffZ(x, y)];
-  const rimAt = (k: number): [number, number, number] => {
-    const s = k * 0.25, at = (x0: number, y0: number, x1: number, y1: number, t: number) => {
-      const a = gridP(x0, y0), b = gridP(x1, y1);
-      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] as [number, number, number];
-    };
-    const edge = (u: number, P: (v: number) => [number, number]) => {   // u in metres along a straight side
-      const v0 = Math.floor(u / 0.5) * 0.5, t = (u - v0) / 0.5, a = P(v0), b = P(Math.min(v0 + 0.5, 1e9));
-      return t < 1e-6 ? gridP(a[0], a[1]) : at(a[0], a[1], b[0], b[1], t);
-    };
-    if (s <= HOLE.y) return edge(s, (v) => [HOLE.x, v]);
-    if (s <= HOLE.y + 2 * HOLE.x) return edge(s - HOLE.y, (v) => [HOLE.x - v, HOLE.y]);
-    return edge(s - HOLE.y - 2 * HOLE.x, (v) => [-HOLE.x, HOLE.y - v]);
-  };
   if (Math.round((2 * HOLE.y + 2 * HOLE.x) / 0.25) !== ARC_N) throw new Error("mouth patch: rim steps != ARC_N");
   for (let r = 0; r <= rowsN; r++) {
     const v = r / rowsN, w = v ** 1.35;
@@ -150,6 +150,40 @@ export const mouthPatchGeo = (rowsN = 18) => {
   const cols = ARC_N + 1;
   for (let r = 0; r < rowsN; r++) for (let k = 0; k < ARC_N; k++) {
     const a = r * cols + k, b = a + 1, c = a + cols, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+};
+
+/** a hidden strip behind the seam between the mouth patch and the coarse cliff. The patch rim puts a vertex on the
+ *  middle of every cliff edge (a T-junction); the rasteriser leaves single-pixel cracks along such seams, and through
+ *  them the dark cave behind showed as black specks in a row above the mouth. The strip straddles the seam 0.3 m either
+ *  side, 4 cm behind the surface, so a crack shows rock, not the cave. */
+export const mouthSkirtGeo = () => {
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const out = (k: number): [number, number] => {
+    const s = k * 0.25, e = 1e-6;
+    if (s < HOLE.y - e) return [1, 0];
+    if (s < HOLE.y + e) return [Math.SQRT1_2, Math.SQRT1_2];
+    if (s < HOLE.y + 2 * HOLE.x - e) return [0, 1];
+    if (s < HOLE.y + 2 * HOLE.x + e) return [-Math.SQRT1_2, Math.SQRT1_2];
+    return [-1, 0];
+  };
+  // three rows: 0.3 m in under the patch, the rim, 0.3 m out under the cliff (a camera above or beside the mouth looks
+  // through a crack at a slant, onto the strip on one side of the seam or the other)
+  const OFF = [-0.3, 0, 0.3], R = OFF.length;
+  for (let k = 0; k <= ARC_N; k++) {
+    const b = rimAt(k), [ox, oy] = out(k);
+    for (const o of OFF) {
+      const x = b[0] + o * ox, y = b[1] + o * oy, z = o === 0 ? b[2] : cliffZ(x, y);
+      pos.push(x, y, z - 0.04); uv.push(x / UVX, y / UVY);
+    }
+  }
+  for (let k = 0; k < ARC_N; k++) for (let r = 0; r < R - 1; r++) {
+    const a = k * R + r, c = a + 1, b = a + R, d = b + 1;
     idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry();

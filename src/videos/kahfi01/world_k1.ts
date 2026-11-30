@@ -17,7 +17,7 @@ import { applyCam, V3 } from "./camrig";
 import { painted, skyFromHDR, scanTexture } from "./assets_k1";
 import { WOOLS, drawBack, drawSeated, drawLying, drawShrub, drawDog, LYING_W, LYING_H, LYING_FLOOR, DOG_W, DOG_H, DOG_FLOOR } from "./people_k1";
 import { SU } from "../ep01/cast";
-import { terrainGeo, cliffGeo, mouthPatchGeo, caveGeo, shadeByCave, groundY, pathAt, fbm, CAVE_DEPTH, cliffZ, caveAO } from "./terrain_k1";
+import { terrainGeo, cliffGeo, mouthPatchGeo, mouthSkirtGeo, caveGeo, shadeByCave, groundY, pathAt, fbm, CAVE_DEPTH, cliffZ, caveAO } from "./terrain_k1";
 import { shotAt, shotById, ShotDef, SkyId, FPS } from "./shots_k1";
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -127,7 +127,7 @@ class K1World {
     // patterned patch, so they swap to one coarse terrain at true height (no near box, no cliff)
     const wide = terrainGeo(5200, 300, false, 0); tileUV(wide, 5200 / 18, 5200 / 18);
     this.farWide = add(G, wide, lam({ map: A.ground }), false); this.farWide.visible = false;
-    const cliffM = lam({ map: A.cliff }); add(D, cliffGeo(), cliffM); add(D, mouthPatchGeo(), cliffM);
+    const cliffM = lam({ map: A.cliff }); add(D, cliffGeo(), cliffM); add(D, mouthPatchGeo(), cliffM); add(D, mouthSkirtGeo(), cliffM, false);
     // the inside of the rock: albedo darkened with depth (caveAO) and almost no shade lift, so it reads as a dark cave
     // unlit and neutral: lit rock (two-tone) inside the cave fell into the tone map's toe and came out saturated navy or
     // maroon. The vertex colours are the light from the mouth (caveAO); `caveTint` is set per shot (night is darker).
@@ -319,7 +319,7 @@ class K1World {
 export const makeK1 = async (): Promise<HostedWorld> => {
   const K = "kahfi01", E = "ep01";
   const [cliff, cave, trail, ground, wall, far, paving, b2, b5, face, branches, ...skies] = await Promise.all([
-    painted(K, "cliff_side", ["#86684f", "#8d6e55", "#94745a", "#9b7a60", "#a28066", "#a9876c"], 512, 7),   // close steps: no stripes
+    painted(K, "cliff_side", ["#86684f", "#8d6e55", "#94745a", "#9b7a60", "#a28066", "#a9876c"], 512, 7, true),   // close steps: no stripes
     painted(K, "rock_face_03", ["#2a221e", "#3a2f28", "#4a3c32", "#5a4a3d"], 512, 2),
     painted(K, "rocky_trail", ["#8a7058", "#9c8064", "#ad9070", "#bea07c"], 512, 1),
     painted(K, "dry_riverbed_rock", ["#8a6d58", "#94765f", "#9e7f66", "#a8886d"], 512, 5),

@@ -180,7 +180,8 @@ const DEFS: Omit<ShotDef, "id">[] = [
         growth: 0.15 + 0.85 * sm(u / 0.75), season: 0.5 - 0.5 * Math.cos(2 * Math.PI * cyc * 0.66), mist: 0.4 * settle };
     } },
   // 11 · 56.0-58.53 "Empat ayat ini ringkasan seluruh kisahnya."  dawn: the camera cranes up and away from the cliff
-  { a: 1680, b: 1756, place: "range", grade: "golden", shadowAt: [0, 20, -30], shadowR: 140,
+  // the dog stays at the threshold (it was there at the end of shot 10; without it here it faded out in the dissolve)
+  { a: 1680, b: 1756, place: "range", grade: "golden", shadowAt: [0, 20, -30], shadowR: 140, dog: DOG,
     cam: rig([{ f: 1680, pos: [8, 5, 24], look: [0, 4, 0], fov: 42 }, { f: 1756, pos: [34, 52, 128], look: [0, 30, -40], fov: 44, curve: ease.cubicInOut, via: [22, 18, 70] }], { chase: 6, hand: 0.03, seed: 11 }),
     // a soft terminator: the grazing dawn sun on the lumpy cliff broke into purple and orange camouflage patches
     dof: () => still(0), env: () => dawn({ sunEl: 5, growth: 1, light: DAWN_SOFT }) },

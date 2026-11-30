@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Assemble the Kahfi part 1 plate from chunk renders (c_A-B.mp4) and QC patch renders (p_A-B.mp4).
 
-Every output frame comes from exactly one source: a patch when one covers it, otherwise its chunk. Runs of frames
+Every output frame comes from exactly one source: a patch when one covers it (the newest file wins where patches
+overlap), otherwise its chunk. Runs of frames
 from the same source are trimmed by frame number and concatenated, then encoded once (H.264, CRF 12, 30 fps).
 After writing, the frame count is checked and each splice point is compared with the frames either side of it.
 
@@ -22,7 +23,8 @@ def ranges(pattern):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("dir"); ap.add_argument("out"); ap.add_argument("--total", type=int, default=2445)
     a = ap.parse_args()
-    chunks, patches = ranges(os.path.join(a.dir, "c_*.mp4")), ranges(os.path.join(a.dir, "p_*.mp4"))
+    chunks = ranges(os.path.join(a.dir, "c_*.mp4"))
+    patches = sorted(ranges(os.path.join(a.dir, "p_*.mp4")), key=lambda r: os.path.getmtime(r[2]))   # newest last = wins
     src = [None] * a.total
     for lo, hi, f in chunks:
         for i in range(lo, min(hi, a.total - 1) + 1): src[i] = (f, lo)

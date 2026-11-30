@@ -1,8 +1,8 @@
 # Seri Ashabul Kahfi, part 2 dari 5: "Berani beda" — naskah v1 (2026-11-30)
 APPROVED: pending
 REVIEW: pending   <!-- diganti "reviewed by <nama ustadz>, <tanggal>" setelah pengguna mengonfirmasi -->
-Bahasa: ID santai (bahasa-inti `--ragam santai`: KERAS 0, TINJAU 1 — "terbaik" ada di dalam kutipan hadis, jadi sah) · Panjang: 241 kata, perkiraan ±88 dtk dengan suara dan kecepatan part 1 (target skill 55–75 dtk; part 1 81,5 dtk)
-Suara, latar suara, wiring: sama dengan part 1 (TTS open-source penutur SU-01899, bobot non-komersial; senandung vokal + SFX; wiring A: Remotion + three.js plate, HyperFrames `hf/kahfi02`)
+Bahasa: ID santai (bahasa-inti `--ragam santai`: KERAS 0, TINJAU 1 — "terbaik" ada di dalam kutipan hadis, jadi sah) · Panjang: 262 kata (v2, hook baru), perkiraan 90-95 dtk dengan suara manusia bertempo santai (target skill 55–75 dtk; part 1 81,5 dtk)
+Suara: direkam sendiri oleh pengguna (keputusan 2026-11-30), naskah rekam `NASKAH_REKAM.md`. Latar suara dan wiring sama dengan part 1 (senandung vokal + SFX; wiring A: Remotion + three.js plate, HyperFrames `hf/kahfi02`)
 Naskah VO: `vo.txt`
 
 ## Ayat yang dibahas: QS Al-Kahfi 18:13-16
@@ -16,6 +16,7 @@ Teks dari dataset terbuka di GitHub (situs resmi diblokir jaringan container):
 
 | Klaim di naskah | Sumber | Status |
 |---|---|---|
+| Hook: kalau kaum menemukan mereka, mereka bisa dirajam atau dipaksa kembali ke agama kaumnya, dan itu ucapan para pemuda sendiri | QS 18:20 (Kemenag): "...niscaya mereka akan melempari kamu dengan batu, atau memaksamu kembali kepada agama mereka..." — diucapkan para pemuda setelah bangun | cocok; hook tidak mengklaim mereka mengucapkannya sebelum berdiri |
 | Kutipan 18:13, 18:14, 18:15 (sebagian), 18:16 (sebagian) | Terjemahan Kemenag, kata per kata. 18:14 dipotong sebelum "Sungguh, kalau kami berbuat demikian..."; 18:16 dipotong sebelum "...dan menyediakan sesuatu yang berguna bagimu dalam urusanmu" | cocok dengan dataset |
 | Anak muda lebih mudah menerima kebenaran daripada orang tua yang sudah kaku pada kebiasaannya | Tafsir Ibnu Katsir, 18:13 | cocok |
 | Dari 18:13 ("Kami tambahkan petunjuk") Imam Bukhari dan ulama lain menyimpulkan iman bisa bertambah | Tafsir Ibnu Katsir, 18:13. Bukhari memakai ayat ini di Kitab al-Iman, bab bertambah dan berkurangnya iman | cocok; **cek bab ke ustadz** |
@@ -59,4 +60,4 @@ Aturan part 1 tetap: wajah pemuda tidak pernah tampil, jumlah mereka tidak terba
 1. Adegan "berdiri" (18:14): tanpa sosok raja dan tanpa menyebut riwayat Diqyanus.
 2. Durasi: dibiarkan ±88 dtk (kalimat iman bertambah dan peringatan uzlah tetap).
 3. Gua Tsaur: tidak dimasukkan ke part 2.
-4. Naskah: ada revisi, menunggu catatan pengguna. Produksi belum dimulai.
+4. Revisi 1: hook dibuat lebih kuat (v2, sumber 18:20); VO direkam sendiri oleh pengguna. Produksi menunggu file suara.

@@ -87,6 +87,11 @@ QS 18:18: "...sedang anjing mereka membentangkan kedua lengannya di depan pintu 
 - Kartu nama "محمد ﷺ" kini muncul pada kata "Muhammad" (59,0 s), penuh saat kamera sudah naik ke langit.
 - Shot 3 (time-lapse lebar): petak pucat bertepi lurus di tanah depan (frame 290–420). Bukan bayangan (diuji tanpa menerima shadow map), tetapi batas gelap-terang dua nada (peta N·L membuktikannya). Penyebab: dua suku batu di puncak gunung memanjang 3–5× ke utara–selatan (bagus sebagai alur erosi dari depan tebing), dan dari atas jadi pita terang-gelap lurus. Mesh lebar juga terlalu kasar (17 m). Perbaikan khusus mesh lebar: suku batu dibuat tidak memanjang, mesh 600 segmen (8,7 m), normal sedikit bergelombang. Shot lain memakai rumus lama. Hanya shot 3 yang memakai mesh ini; frame 285–455 dirender ulang.
 
+## Render final (2026-11-30)
+- File: `out/kahfi01/kahfi01_final.mp4` (tidak masuk git). Dibuat dari plate `out/kahfi01/plate_final.mp4` lewat HyperFrames `hf/kahfi01` (render `-q delivery`).
+- 1440×2560, 30 fps, 2445 frame (81,5 s), H.264 yuv420p sekitar 13,9 Mb/s, AAC 48 kHz stereo. Loudness terintegrasi −14,0 LUFS, LRA 2,5 LU, true peak −1,3 dBFS.
+- `hyperframes check`: 0 error. Satu peringatan: `refs.html` punya 6 label ayat; itu sengaja.
+
 ## Keputusan
 1. Suara: TTS open-source generik (dipilih pengguna).
 2. Wajah pemuda: tidak pernah ditampilkan di seluruh seri (pengguna memilih opsi 2, 2026-11-29). Mereka hanya tampil dari belakang, sebagai siluet, atau dalam bayangan.

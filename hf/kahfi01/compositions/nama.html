@@ -15,7 +15,9 @@
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#nama-ar", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "sine.inOut" }, 0.1);
+    // in on the spoken name (58.99 s), slowly enough that it is full only once the camera has risen off the cliff into
+    // the sky (the strata lines crossed the letters while it faded in over the rock)
+    tl.fromTo("#nama-ar", { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "sine.inOut" }, 0.4);
     tl.to("#nama-ar", { opacity: 0, duration: 0.55, ease: "sine.inOut" }, 2.25);
     window.__timelines["nama"] = tl;
   </script>

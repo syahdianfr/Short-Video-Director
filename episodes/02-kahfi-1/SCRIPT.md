@@ -79,7 +79,12 @@ QC frame 0-1667 dari render pratinjau menemukan kesalahan dari sisi saya. Semua 
 - Saat "Kami tutup telinga mereka" (18:11) mereka kini digambarkan tidur berbaring, bukan duduk.
 
 ## Anjing mereka (keputusan pengguna 2026-11-29: "Tambahkan sekarang")
-QS 18:18: "...sedang anjing mereka membentangkan kedua lengannya di depan pintu gua." Di part 1 anjing tampil hanya di shot saat mereka tidur dan ambang gua terlihat (shot 9 akhir, 10, 13, 15): berbaring di ambang, kaki depan terbentang, tidur. Tidak ada narasi tentang anjing di part 1; ayatnya dibacakan di part 3, dan bilangan "yang keempat adalah anjingnya" dst. (18:22) di part 5. Tanpa nama: "Qithmir" tidak ada di Al-Qur'an maupun hadis sahih. Tidak digambarkan berjalan bersama mereka karena Al-Qur'an tidak menyebut kapan anjing itu ikut.
+QS 18:18: "...sedang anjing mereka membentangkan kedua lengannya di depan pintu gua." Di part 1 anjing tampil hanya di shot saat mereka tidur dan ambang gua terlihat (shot 9 akhir, 10, 11, 13, 15): berbaring di ambang, kaki depan terbentang, tidur. Shot 11 ditambahkan saat QC per frame: tanpanya anjing memudar di peralihan dari shot 10 padahal fajarnya sama. Tidak ada narasi tentang anjing di part 1; ayatnya dibacakan di part 3, dan bilangan "yang keempat adalah anjingnya" dst. (18:22) di part 5. Tanpa nama: "Qithmir" tidak ada di Al-Qur'an maupun hadis sahih. Tidak digambarkan berjalan bersama mereka karena Al-Qur'an tidak menyebut kapan anjing itu ikut.
+
+## QC per frame plate final (2026-11-30)
+- Bintik hitam sebaris di atas mulut gua (shot 2, 6, 7, 9, 10, 11, 15): retak satu piksel di sambungan potongan batu mulut gua dengan dinding tebing, gua gelap tembus terlihat. Ditutup lapisan batu tersembunyi di balik sambungan.
+- Garis tegak lurus di tebing tepat di atas mulut gua: tekstur batu tidak menyambung saat diulang. Tekstur dibuat menyambung.
+- Kartu nama "محمد ﷺ" kini muncul pada kata "Muhammad" (59,0 s), penuh saat kamera sudah naik ke langit.
 
 ## Keputusan
 1. Suara: TTS open-source generik (dipilih pengguna).

@@ -54,3 +54,9 @@ Aturan part 1 tetap: wajah pemuda tidak pernah tampil, jumlah mereka tidak terba
 - Tafsir "berdiri" (18:14): naskah tidak memilih antara "berdiri di hadapan raja" dan "bangkit menyatakan tauhid".
 - Kesimpulan "iman bisa bertambah" disebut atas nama Imam Bukhari dan ulama lain, mengikuti Ibnu Katsir.
 - Hadis Bukhari no. 19 diterjemahkan maknanya oleh naskah, bukan terjemahan resmi.
+
+## Keputusan pengguna (2026-11-30)
+1. Adegan "berdiri" (18:14): tanpa sosok raja dan tanpa menyebut riwayat Diqyanus.
+2. Durasi: dibiarkan ±88 dtk (kalimat iman bertambah dan peringatan uzlah tetap).
+3. Gua Tsaur: tidak dimasukkan ke part 2.
+4. Naskah: ada revisi, menunggu catatan pengguna. Produksi belum dimulai.
